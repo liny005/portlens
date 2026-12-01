@@ -33,6 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 启动时按开关状态同步登录项 用户在系统设置里手动改过也能纠正回来
         AppDelegate.syncLoginItem(model.launchAtLogin)
         observeKeyWindow()
+        // 小窗口搜索框打开即聚焦 会吞掉方向键 装路由把上下键转为移动选中
+        PanelKeyMonitor.install(model: model)
         // 延后一拍预创建主窗口 避开启动帧
         DispatchQueue.main.async {
             WindowManager.shared.prepare()
