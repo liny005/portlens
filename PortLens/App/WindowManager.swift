@@ -115,7 +115,7 @@ final class WindowManager: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false)
         window.identifier = NSUserInterfaceItemIdentifier("PortLensSettings")
-        window.title = "PortLens 设置"
+        window.title = String(localized: "PortLens 设置")
         window.isReleasedWhenClosed = false
         window.contentView = hostView
         window.center()

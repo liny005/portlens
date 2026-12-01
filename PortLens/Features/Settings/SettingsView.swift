@@ -150,8 +150,8 @@ struct SettingsView: View {
                     .fill(Color(NSColor.controlBackgroundColor)))
     }
 
-    /// 行标题 彩色图标加半粗标题
-    private func rowTitle(_ symbol: String, tint: Color, _ text: String) -> some View {
+    /// 行标题 彩色图标加半粗标题 标题用本地化键 字面量自动查表
+    private func rowTitle(_ symbol: String, tint: Color, _ text: LocalizedStringKey) -> some View {
         HStack(spacing: 7) {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .medium))
@@ -162,19 +162,19 @@ struct SettingsView: View {
         }
     }
 
-    /// 说明文字
-    private func hint(_ text: String) -> some View {
+    /// 说明文字 用本地化键
+    private func hint(_ text: LocalizedStringKey) -> some View {
         Text(text)
             .font(.system(size: 11))
             .foregroundStyle(.secondary)
     }
 
-    /// 应用内快捷键说明 按键与作用 两两一行
+    /// 应用内快捷键说明 按键与作用 两两一行 作用文字预先本地化 行内按原样显示
     private static let shortcutRows: [(keys: String, action: String)] = [
-        ("⌘ O", "打开主窗口"), ("⌘ R", "立即刷新"),
-        ("⌘ F", "聚焦搜索"), ("⌘ ⌫", "终止选中进程"),
-        ("⌘ ,", "打开设置"), ("⌘ Q", "退出"),
-        ("↑ ↓", "小窗口移动选中"), ("Esc", "取消 清空 关闭"),
+        ("⌘ O", String(localized: "打开主窗口")), ("⌘ R", String(localized: "立即刷新")),
+        ("⌘ F", String(localized: "聚焦搜索")), ("⌘ ⌫", String(localized: "终止选中进程")),
+        ("⌘ ,", String(localized: "打开设置")), ("⌘ Q", String(localized: "退出")),
+        ("↑ ↓", String(localized: "小窗口移动选中")), ("Esc", String(localized: "取消 清空 关闭")),
     ]
 
     /// 快捷键说明的一行 按键胶囊加作用文字
@@ -186,9 +186,16 @@ struct SettingsView: View {
                 .padding(.vertical, 2)
                 .background(Color(NSColor.quaternaryLabelColor).opacity(0.25), in: RoundedRectangle(cornerRadius: 4))
                 .frame(width: 48)
-            Text(row.action)
-                .font(.system(size: 12))
-                .lineLimit(1)
+            // 英文比中文长 两列布局放不下时逐级缩小字号 直到放得下
+            ViewThatFits(in: .horizontal) {
+                Text(row.action)
+                    .font(.system(size: 12))
+                Text(row.action)
+                    .font(.system(size: 11))
+                Text(row.action)
+                    .font(.system(size: 10))
+            }
+            .lineLimit(1)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -22,33 +22,34 @@ enum Format {
     }
 
     /// 格式化已运行时长 零值单位省略 不足一分钟显示秒 不足一小时显示分 不足一天显示小时与分 更久显示天与小时
+    /// 数字走 String(localized) 的整数占位 不经 SwiftUI 插值 避免区域设置加千分位
     static func duration(_ seconds: Int?) -> String {
         guard let seconds, seconds >= 0 else { return "" }
-        if seconds < 60 { return "\(seconds) 秒" }
-        if seconds < 3600 { return "\(seconds / 60) 分" }
+        if seconds < 60 { return String(localized: "\(String(seconds)) 秒") }
+        if seconds < 3600 { return String(localized: "\(String(seconds / 60)) 分") }
         if seconds < 86400 {
-            let text = "\(seconds / 3600) 小时"
+            let text = String(localized: "\(String(seconds / 3600)) 小时")
             let minutes = seconds % 3600 / 60
-            return minutes > 0 ? text + " \(minutes) 分" : text
+            return minutes > 0 ? text + " " + String(localized: "\(String(minutes)) 分") : text
         }
-        let text = "\(seconds / 86400) 天"
+        let text = String(localized: "\(String(seconds / 86400)) 天")
         let hours = seconds % 86400 / 3600
-        return hours > 0 ? text + " \(hours) 小时" : text
+        return hours > 0 ? text + " " + String(localized: "\(String(hours)) 小时") : text
     }
 
     /// 格式化相对时间 用于状态栏与过时横幅
     static func ago(_ date: Date, now: Date) -> String {
         let seconds = Int(now.timeIntervalSince(date))
-        if seconds < 5 { return "刚刚" }
-        if seconds < 60 { return "\(seconds) 秒前" }
-        if seconds < 3600 { return "\(seconds / 60) 分前" }
-        if seconds < 86400 { return "\(seconds / 3600) 小时前" }
-        return "\(seconds / 86400) 天前"
+        if seconds < 5 { return String(localized: "刚刚") }
+        if seconds < 60 { return String(localized: "\(String(seconds)) 秒前") }
+        if seconds < 3600 { return String(localized: "\(String(seconds / 60)) 分前") }
+        if seconds < 86400 { return String(localized: "\(String(seconds / 3600)) 小时前") }
+        return String(localized: "\(String(seconds / 86400)) 天前")
     }
 
-    /// 端口列表转展示文本 逗号加空格分隔
+    /// 端口列表转展示文本 分隔符随语言
     static func ports(_ list: [Int]) -> String {
-        list.map(String.init).joined(separator: "、")
+        list.map(String.init).joined(separator: String(localized: "、"))
     }
 
     /// 路径展示层省略 不超过 42 个字符完整显示 更长保留首段与末尾若干段 末段本身超长时截断末段

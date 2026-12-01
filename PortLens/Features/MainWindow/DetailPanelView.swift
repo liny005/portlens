@@ -56,7 +56,7 @@ struct DetailPanelView: View {
             }
             .frame(width: 26, height: 26)
             VStack(alignment: .leading, spacing: 3) {
-                Text(row.process?.name ?? "进程已退出")
+                Text(row.process?.name ?? String(localized: "进程已退出"))
                     .font(.system(size: 15, weight: .semibold))
                     .lineLimit(1)
                     .help(row.process?.name ?? "")
@@ -128,7 +128,7 @@ struct DetailPanelView: View {
                         .font(.system(size: 15, weight: .semibold, design: .monospaced))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                        .help(row.v46 ? "同时监听 IPv4 与 IPv6" : row.addr)
+                        .help(row.v46 ? String(localized: "同时监听 IPv4 与 IPv6") : row.addr)
                 }
                 Text(row.families)
                     .font(.system(size: 11))
@@ -176,7 +176,7 @@ struct DetailPanelView: View {
     /// 可执行文件卡 完整路径换行显示可选中
     private func pathCard(_ row: PortRow) -> some View {
         sectionCard("可执行文件") {
-            Text(row.process?.exe ?? "不可读")
+            Text(row.process?.exe ?? String(localized: "不可读"))
                 .font(.system(size: 12, design: .monospaced))
                 .textSelection(.enabled)
                 .lineLimit(4)
@@ -250,8 +250,8 @@ struct DetailPanelView: View {
         }
     }
 
-    /// 分区卡片 小标题加浅底内容区
-    private func sectionCard(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+    /// 分区卡片 小标题加浅底内容区 小标题用本地化键
+    private func sectionCard(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
                 .font(.system(size: 11, weight: .semibold))
@@ -264,8 +264,8 @@ struct DetailPanelView: View {
         }
     }
 
-    /// 键值对行 标签灰值黑 值可选中文本
-    private func keyValue(_ label: String, _ value: String, emphasized: Bool = false) -> some View {
+    /// 键值对行 标签灰值黑 值可选中文本 标签用本地化键
+    private func keyValue(_ label: LocalizedStringKey, _ value: String, emphasized: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(label)
                 .font(.system(size: 12))
@@ -289,8 +289,8 @@ struct DetailPanelView: View {
 @MainActor
 struct MemoryBar: View {
 
-    /// 标签
-    var label: String
+    /// 标签 本地化键
+    var label: LocalizedStringKey
 
     /// 数值文本
     var valueText: String

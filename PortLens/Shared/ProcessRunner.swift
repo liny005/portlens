@@ -39,7 +39,7 @@ enum ProcessRunner {
             try process.run()
         } catch {
             var output = Output()
-            output.stderr = "无法启动 \(path)：\(error.localizedDescription)"
+            output.stderr = String(localized: "无法启动 \(path)：\(error.localizedDescription)")
             return output
         }
         // 两路读取放在并发队列上 各自独立阻塞 互不等待
@@ -85,7 +85,7 @@ enum ProcessRunner {
         var output = Output()
         output.status = timedOut ? -1 : process.terminationStatus
         output.stdout = String(data: outBox.data, encoding: .utf8) ?? ""
-        output.stderr = timedOut ? "超时" : String(data: errBox.data, encoding: .utf8) ?? ""
+        output.stderr = timedOut ? String(localized: "超时") : String(data: errBox.data, encoding: .utf8) ?? ""
         return output
     }
 

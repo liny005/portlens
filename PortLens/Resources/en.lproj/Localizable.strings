@@ -1,0 +1,190 @@
+/* PortLens 界面英文表
+   键是简体中文原文 系统语言为中文时直接显示键本身 为英文时查本表
+   带数字的键用 %@ 占位 带字符串的用 %@ 顺序与原文一致
+   新增界面文字时在这里补一行 否则英文界面会回退成中文 */
+
+/* 表格与小窗口列标题 */
+"端口" = "Port";
+"协议" = "Protocol";
+"进程" = "Process";
+"本地地址" = "Local Address";
+"路径" = "Path";
+"内存" = "Memory";
+"已运行" = "Uptime";
+"操作" = "Actions";
+"用户" = "Owner";
+
+/* 筛选 */
+"所有" = "All";
+"本用户" = "My Processes";
+"仅 root" = "Root Only";
+"所有协议" = "All Protocols";
+"仅 TCP" = "TCP Only";
+"仅 UDP" = "UDP Only";
+"所有用户" = "All Users";
+"清除筛选" = "Clear Filters";
+"清除搜索" = "Clear Search";
+
+/* 应用菜单与窗口 */
+"打开主窗口" = "Main Window";
+"刷新端口列表" = "Refresh Port List";
+"搜索端口、进程名或 PID" = "Search Ports, Process Names, or PIDs";
+"终止选中进程" = "Kill Selection";
+"设置" = "Settings";
+"打开设置" = "Open Settings";
+"退出 PortLens" = "Quit PortLens";
+"PortLens 设置" = "PortLens Settings";
+"刷新 ⌘R" = "Refresh ⌘R";
+"设置 ⌘," = "Settings ⌘,";
+"退出 PortLens ⌘Q" = "Quit PortLens ⌘Q";
+"立即刷新" = "Refresh Now";
+"聚焦搜索" = "Focus Search";
+"退出" = "Quit";
+
+/* 终止相关 */
+"终止" = "Kill";
+"终止…" = "Kill…";
+"强制终止" = "Force Kill";
+"终止中" = "Killing";
+"终止进程" = "Kill Process";
+"终止进程 需要管理员密码" = "Kill Process (Admin Password Required)";
+"终止需要管理员密码" = "Killing requires an admin password";
+"取消" = "Cancel";
+"当前用户" = "Current User";
+"root 进程" = "root process";
+"root 进程 终止需要管理员密码" = "root process. Killing requires an admin password.";
+"进程已退出" = "Process Exited";
+"已退出" = "Exited";
+"不可读" = "Unavailable";
+"未知进程" = "Unknown Process";
+"系统关键进程 不允许终止" = "System-critical process. Killing is not allowed.";
+"已终止 %@ 端口 %@ 已释放" = "Killed %@. Port %@ released.";
+"%@ 被重新拉起 端口 %@ 仍占用" = "%@ was respawned and still holds port %@";
+"新 PID %@ 由主程序托管 在此终止无效 需退出其主程序" = "PID %@ is managed by a parent process. Killing it here has no effect; quit the parent instead.";
+"已取消授权，未终止任何进程。" = "Authorization canceled. No process was killed.";
+"进程不响应强制信号，无法终止。" = "The process ignored the kill signal and can't be terminated.";
+"无法终止 %@：%@。" = "Couldn't kill %@: %@.";
+"无法终止 %@：%@" = "Couldn't kill %@: %@";
+"无法终止：%@。" = "Couldn't kill: %@.";
+"无法终止：%@" = "Couldn't kill: %@";
+"进程已退出 编号不可信" = "Process exited. PID is unreliable.";
+"进程已不存在 终止已中止" = "Process no longer exists. Kill aborted.";
+"进程编号已被复用 终止已中止" = "PID was reused. Kill aborted.";
+"端口归属复核未通过 该进程已不持有端口 %@" = "Port ownership check failed. The process no longer holds port %@";
+"发送信号失败 errno %@" = "Failed to send signal (errno %@)";
+"管理员授权执行失败 %@" = "Authorization failed: %@";
+
+/* 确认弹窗 */
+"终止 root 进程 %@？" = "Kill root process %@?";
+"终止 root 进程 %@？需要管理员密码，可能影响系统服务。端口 %@ 会被释放。端口归属无法复核，仅按 PID 唯一标识校验。" = "Kill root process %@? An administrator password is required, and system services may be affected. Port %@ will be released. Port ownership can't be re-verified; only the PID identity is checked.";
+"需要管理员密码，可能影响系统服务。端口 %@ 会被释放。端口归属无法复核，仅按 PID 唯一标识校验。" = "An administrator password is required, and system services may be affected. Port %@ will be released. Port ownership can't be re-verified; only the PID identity is checked.";
+"终止 %@（PID %@）？" = "Kill %@ (PID %@)?";
+"终止 %@（PID %@）？端口 %@ 会被释放。" = "Kill %@ (PID %@)? Port %@ will be released.";
+"端口 %@ 会被释放。" = "Port %@ will be released.";
+"强制终止 %@（PID %@）？未保存的数据会丢失，此操作不可撤销。" = "Force kill %@ (PID %@)? Unsaved data will be lost. This can't be undone.";
+"强制终止 %@（PID %@）？" = "Force kill %@ (PID %@)?";
+"未保存的数据会丢失，此操作不可撤销。" = "Unsaved data will be lost. This can't be undone.";
+"%@（PID %@）在 3 秒内没有退出。" = "%@ (PID %@) did not exit within 3 seconds.";
+"可以强制终止。未保存的数据会丢失，此操作不可撤销。" = "You can force kill it. Unsaved data will be lost. This can't be undone.";
+
+/* 右键菜单与拷贝 */
+"拷贝端口 %@" = "Copy Port %@";
+"拷贝 PID %@" = "Copy PID %@";
+"拷贝 lsof 命令" = "Copy lsof Command";
+"拷贝 kill 命令" = "Copy kill Command";
+"拷贝命令" = "Copy Command";
+"拷贝排查命令" = "Copy Diagnostic Command";
+"在浏览器中打开" = "Open in Browser";
+"已拷贝端口。" = "Port copied.";
+"已拷贝 PID。" = "PID copied.";
+"已拷贝 lsof 命令。" = "lsof command copied.";
+"已拷贝 kill 命令。" = "kill command copied.";
+"已拷贝排查命令。" = "Diagnostic command copied.";
+"Finder 显示" = "Show in Finder";
+"在 Finder 中显示可执行文件" = "Show the executable in Finder";
+
+/* 详情面板 */
+"关闭详情" = "Close";
+"监听端口" = "Listening Port";
+"IPv4 与 IPv6" = "IPv4 and IPv6";
+"同时监听 IPv4 与 IPv6" = "Listening on both IPv4 and IPv6";
+"常驻内存" = "Resident Memory";
+"内存足迹" = "Memory Footprint";
+"内存足迹不可读 其他用户的进程无法读取该口径" = "Memory footprint is unavailable for processes owned by other users.";
+"启动" = "Started";
+"启动时刻" = "Start Time";
+"可执行文件" = "Executable";
+"进程已退出 PID 来自 socket 创建者 已不可信 不提供终止" = "Process has exited. The PID comes from the socket creator and is unreliable, so killing is disabled.";
+"进程启动至今 端口实际占用可能更晚" = "Time since the process started. The port may have been bound later.";
+"PID 来自 socket 创建者 进程已退出 编号不可信" = "PID comes from the socket creator. The process has exited, so the PID is unreliable.";
+
+/* 小窗口 */
+"搜索端口或进程名" = "Search port or process name";
+"没有正在监听的端口。" = "No ports are being listened on.";
+"没有匹配“%@”的结果。" = "No results for “%@”.";
+"匹配 %@ 行" = "Matches: %@";
+"双击某一行可在主窗口中查看" = "Double-click a row to open the main window";
+"刚刚更新" = "Updated just now";
+"上下拖动调整可见行数" = "Drag to resize";
+"PID 来自 socket 创建者 已不可信" = "PID comes from the socket creator and is no longer reliable";
+"%@ 个端口" = "%@ ports";
+"%@ 个端口 · %@ 个属于 root" = "%@ ports · %@ owned by root";
+
+/* 统计与状态栏 */
+"%@ 个属于 root" = "%@ owned by root";
+"%@ 个进程已退出" = "%@ processes exited";
+"共 %@ 行" = "%@ rows total";
+"每 %@ 秒自动刷新" = "Auto-refresh every %@s";
+"自动刷新已关闭" = "Auto-refresh off";
+" · 上次更新 " = " · Updated ";
+"数据可能已过时 · 上次成功更新 " = "Data may be stale · Last successful update ";
+"netstat 未在 2 秒内返回，已放弃本次刷新。" = "netstat did not return within 2 seconds. Refresh aborted.";
+"登录项设置失败 请到系统设置的登录项与扩展里手动调整" = "Couldn't change the login item. Adjust it in System Settings → Login Items & Extensions.";
+"超时" = "Timed out";
+"无法启动 %@：%@" = "Couldn't start %@: %@";
+
+/* 时长与相对时间 */
+"%@ 秒" = "%@s";
+"%@ 分" = "%@m";
+"%@ 小时" = "%@h";
+"%@ 天" = "%@d";
+"刚刚" = "Just now";
+"%@ 秒前" = "%@s ago";
+"%@ 分前" = "%@m ago";
+"%@ 小时前" = "%@h ago";
+"%@ 天前" = "%@d ago";
+"、" = ", ";
+
+/* 主窗口状态页 */
+"正在读取端口与进程…" = "Reading ports and processes…";
+"当前范围：%@ · %@" = "Scope: %@ · %@";
+"自由文本同时匹配端口号、进程名与 PID。键值限定 port: pid: name:，范围写作 8000-9000。" = "Free text matches port numbers, process names, and PIDs. Narrow with port:, pid:, or name:, and use ranges like 8000-9000.";
+"读取端口失败" = "Failed to Read Ports";
+"刷新" = "Refresh";
+"重试" = "Retry";
+
+/* 设置 */
+"刷新间隔" = "Refresh Interval";
+"1 秒" = "1s";
+"2 秒" = "2s";
+"5 秒" = "5s";
+"10 秒" = "10s";
+"手动" = "Manual";
+"手动模式下按 ⌘R 采集" = "In manual mode, press ⌘R to refresh";
+"小窗口默认筛选" = "Default Panel Filters";
+"只作用于菜单栏小窗口 改动立即生效并记住 主窗口始终从全部开始 自行筛选" = "Applies to the menu bar panel only. Changes take effect immediately and are saved. The main window always starts unfiltered.";
+"登录后自动启动" = "Launch at Login";
+"全局热键" = "Global Hotkey";
+"请按下新的组合" = "Press a New Key Combination";
+"录入" = "Record";
+"停用" = "Disable";
+"未启用" = "Not Set";
+"在任何应用里按下即呼出主窗口并聚焦搜索 需包含 ⌘ ⌥ ⌃ 之一 与其他软件重复时无法检测 按下无效就换一组" = "Press in any app to open the main window and focus search. Must include ⌘, ⌥, or ⌃. Conflicts with other apps can't be detected; if nothing happens, try another combo.";
+"应用内快捷键" = "App Shortcuts";
+"小窗口移动选中" = "Move Selection";
+"取消 清空 关闭" = "Cancel, Clear, Close";
+"Esc 与方向键在小窗口内生效 Esc 依次取消确认 清空搜索 关闭面板" = "Esc and arrow keys work in the menu bar panel. Esc dismisses the confirmation, clears the search, then closes the panel.";
+"键 %@" = "Key %@";
+"这组按键已被占用 请换一组" = "This shortcut is already in use. Try another one.";
+"这组按键无效 请换一组" = "This shortcut is invalid. Try another one.";
+"注册失败 错误码 %@" = "Registration failed (error %@)";

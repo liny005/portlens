@@ -9,9 +9,9 @@ enum ProtoFilter: String, Hashable {
     /// 菜单展示标题
     var label: String {
         switch self {
-        case .all: return "所有协议"
-        case .tcp: return "仅 TCP"
-        case .udp: return "仅 UDP"
+        case .all: return String(localized: "所有协议")
+        case .tcp: return String(localized: "仅 TCP")
+        case .udp: return String(localized: "仅 UDP")
         }
     }
 }
@@ -25,9 +25,9 @@ enum OwnerFilter: String, Hashable {
     /// 菜单展示标题
     var label: String {
         switch self {
-        case .all: return "所有用户"
-        case .mine: return "本用户"
-        case .root: return "仅 root"
+        case .all: return String(localized: "所有用户")
+        case .mine: return String(localized: "本用户")
+        case .root: return String(localized: "仅 root")
         }
     }
 }
@@ -42,10 +42,10 @@ enum SortKey: String {
     /// 列标题
     var label: String {
         switch self {
-        case .port: return "端口"
+        case .port: return String(localized: "端口")
         case .pid: return "PID"
-        case .rss: return "内存"
-        case .up: return "已运行"
+        case .rss: return String(localized: "内存")
+        case .up: return String(localized: "已运行")
         }
     }
 }

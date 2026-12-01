@@ -42,6 +42,8 @@ xcrun actool --compile "$APP/Contents/Resources" \
   --output-partial-info-plist "$TMPDIR_BUILD/actool_Info.plist" \
   --platform macosx --minimum-deployment-target "$MIN_OS" \
   PortLens/Assets.xcassets
+# 界面文字资源表 中文是开发语言直接用源码里的原文 英文查表 不需要编译步骤
+cp -R PortLens/Resources/*.lproj "$APP/Contents/Resources/"
 
 echo "[3/5] 写入 Info.plist"
 cat > "$APP/Contents/Info.plist" <<PLIST
@@ -50,7 +52,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>zh_CN</string>
+	<string>zh-Hans</string>
 	<key>CFBundleDisplayName</key>
 	<string>PortLens</string>
 	<key>CFBundleExecutable</key>

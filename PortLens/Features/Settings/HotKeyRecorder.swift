@@ -62,7 +62,7 @@ enum HotKeyText {
             isARepeat: false, keyCode: keyCode),
             let characters = event.characters(byApplyingModifiers: []),
             let first = characters.first else {
-            return "键 \(keyCode)"
+            return String(localized: "键 \(String(Int(keyCode)))")
         }
 
         return String(first).uppercased()

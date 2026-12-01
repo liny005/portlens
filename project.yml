@@ -16,12 +16,17 @@ targets:
     platform: macOS
     sources:
       - path: PortLens
+        excludes:
+          - "Resources/**"
+      - path: PortLens/Resources
+        buildPhase: resources
     info:
       path: Info.plist
       properties:
         CFBundleDisplayName: PortLens
         CFBundleName: PortLens
         CFBundleIdentifier: com.portlens.PortLens
+        CFBundleDevelopmentRegion: zh-Hans
         CFBundleShortVersionString: "1.0.1"
         CFBundleVersion: "1.0.1"
         CFBundlePackageType: APPL
