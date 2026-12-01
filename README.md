@@ -30,18 +30,9 @@ macOS 端口查看工具 常驻菜单栏 一眼看清谁占了端口
 
 ## 截图
 
-主窗口 单击行展开右侧详情面板
+主窗口 单击行展开右侧详情面板 下方依次 菜单栏小窗口 终止结果通知 设置
 
-![主窗口](docs/screenshots/main.png)
-
-<p align="center">
-  <img src="docs/screenshots/panel.png" alt="菜单栏小窗口" width="280">
-  &nbsp;&nbsp;
-  <img src="docs/screenshots/panel-notice.png" alt="终止通知" width="280">
-  &nbsp;&nbsp;
-  <img src="docs/screenshots/settings.png" alt="设置" width="280">
-</p>
-<p align="center"><sub>左 菜单栏小窗口 · 中 终止结果通知 · 右 设置</sub></p>
+![界面预览](docs/screenshots/preview.png)
 
 ## 安装
 
