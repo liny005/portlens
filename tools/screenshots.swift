@@ -40,6 +40,12 @@ enum DemoData {
         ("TCP", 11434, "ollama", 4102, 320, 320, false),
         ("TCP", 15672, "beam.smp", 1330, 142, 1900, false),
         ("TCP", 27017, "mongod", 1180, 210, 210, false),
+        ("TCP", 1883, "mosquitto", 1900, 9, 2600, false),
+        ("TCP", 4369, "epmd", 1330, 6, 1900, false),
+        ("TCP", 5037, "adb", 2250, 12, 3000, false),
+        ("TCP", 6443, "k3s", 2300, 420, 800, false),
+        ("TCP", 9090, "prometheus", 2110, 88, 1300, false),
+        ("TCP", 3002, "grafana", 2120, 96, 1300, false),
     ]
 
     /// 构造演示行
@@ -125,6 +131,8 @@ struct ScreenshotTool {
             model.rows = rows
             model.firstLoad = false
             model.lastRefresh = Date()
+            // 关闭刷新闸门 截图期间不再自动采集 否则演示数据会被真实进程覆盖
+            model.panelPresented = false
             model.openMain(selecting: nil)
             if let target = rows.first(where: { $0.port == 8080 }) {
                 model.inspectorOpen = true

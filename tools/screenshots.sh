@@ -1,15 +1,17 @@
 #!/bin/bash
-# 生成 README 截图 用演示数据渲染 不含真实进程
-# 用法 ./tools/screenshots.sh 输出到 docs/screenshots
+# 生成 README 预览图 用演示数据渲染 不含真实进程 按屏幕原始分辨率截取再拼成一张
+# 用法 ./tools/screenshots.sh 输出到 docs/screenshots/preview.png
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-OUT="docs/screenshots"
+OUT="docs/screenshots/preview.png"
 SDK="$(xcrun -sdk macosx --show-sdk-path)"
 TARGET="arm64-apple-macosx14.4"
 BIN="$(mktemp -t portlens-shots)"
+SHOTS="$(mktemp -d -t portlens-shot-dir)"
+trap 'rm -f "$BIN"; rm -rf "$SHOTS"' EXIT
 
-mkdir -p "$OUT"
+mkdir -p docs/screenshots
 
 # 同应用源文件加截图工具一起编译 应用入口文件不参与 它自带 @main
 xcrun -sdk "$SDK" swiftc -parse-as-library -o "$BIN" -target "$TARGET" \
@@ -21,15 +23,10 @@ xcrun -sdk "$SDK" swiftc -parse-as-library -o "$BIN" -target "$TARGET" \
 
 pkill -x PortLens 2>/dev/null || true
 sleep 1
-"$BIN" "$OUT"
+# 四张分图放临时目录 保持 Retina 原始分辨率 不做缩放
+"$BIN" "$SHOTS"
 rm -f "$BIN"
+# 主窗口在上 小窗口 通知 设置并排在下
+swift tools/compose_preview.swift "$SHOTS" "$OUT"
 
-# 只缩不放 最长边超过 1200 才缩 小窗口等本身就小于 1200 的保持原样避免放大变糊
-for f in main panel panel-notice settings; do
-  LONG=$(sips -g pixelWidth -g pixelHeight "$OUT/$f.png" | awk '/pixel/ {if ($2 > m) m = $2} END {print m}')
-  if [ "$LONG" -gt 1200 ]; then
-    sips -Z 1200 "$OUT/$f.png" --out "$OUT/$f.png" >/dev/null
-  fi
-done
-
-echo "完成 截图在 $OUT"
+echo "完成 预览图在 $OUT"
