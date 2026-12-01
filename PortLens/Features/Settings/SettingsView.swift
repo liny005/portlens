@@ -195,8 +195,11 @@ struct SettingsView: View {
                     hint("Esc 与方向键在小窗口内生效 Esc 依次取消确认 清空搜索 关闭面板")
                 }
             }
-            // 页面级确认 提交全部草稿 语言切换会触发重启 放在最后
+            // 页面级确认 提交全部草稿 语言切换会触发重启 放在最后 版本号同行居左
             HStack {
+                Text(Self.versionText)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
                 Spacer()
                 Button("确认", action: applyDrafts)
                     .buttonStyle(.borderedProminent)
@@ -260,6 +263,9 @@ struct SettingsView: View {
             .font(.system(size: 11))
             .foregroundStyle(.secondary)
     }
+
+    /// 页脚版本文本 应用名加版本号 取自应用包信息 读取失败版本为空
+    private static let versionText: String = "PortLens \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")"
 
     /// 应用内快捷键说明 按键与作用 两两一行 作用文字预先本地化 行内按原样显示
     private static let shortcutRows: [(keys: String, action: String)] = [
