@@ -9,13 +9,19 @@ macOS 端口查看工具 常驻菜单栏 一眼看清谁占了端口
 [![License: MIT](https://img.shields.io/badge/License-MIT-0066CC.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-macOS%2014.4%2B-000000?logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-5.10-F05138?logo=swift&logoColor=white)
-![Memory](https://img.shields.io/badge/内存-约%2050%20MB-248A3D)
+![Memory](https://img.shields.io/badge/内存-启动约%2050%20MB-248A3D)
 
-[功能](#功能) · [截图](#截图) · [构建](#从源码构建)
+[功能](#功能) · [截图](#截图) · [安装](#安装)
+
+[English](README.md) | **简体中文**
 
 </div>
 
 ---
+
+<p align="center">
+  <img src="docs/screenshots/demo.gif" alt="PortLens 演示 输入端口 过滤 终止进程" width="420">
+</p>
 
 ## 功能
 
@@ -24,6 +30,9 @@ macOS 端口查看工具 常驻菜单栏 一眼看清谁占了端口
 - **终止进程** 终止前复核进程身份与端口归属 防 PID 复用误杀 root 进程走系统授权
 - **识别重拉起** 被守护方拉起的进程明确告知 不误报成功
 - **搜索** 端口 进程名 PID 支持 `port:` `pid:` `name:` 与 `8000-9000` 范围
+- **右键菜单** 拷贝端口 PID `lsof` 与 `kill` 命令 一键在浏览器打开 `localhost:端口`
+- **小窗口可拉高** 拖动底边把手调整可见行数 宽度固定 高度记住
+- **中英双语** 跟随系统语言
 
 ## 检测范围
 
@@ -41,7 +50,7 @@ PortLens 只检测网络端口 且只有两类
 
 ## 截图
 
-主窗口 单击行展开右侧详情面板 下方依次 菜单栏小窗口 终止结果通知 设置
+主窗口 单击行展开右侧详情面板 下方依次 菜单栏小窗口 右键菜单 终止结果通知 设置
 
 ![界面预览](docs/screenshots/preview.png)
 
@@ -51,6 +60,16 @@ PortLens 只检测网络端口 且只有两类
 
 - macOS 14.4 或更高版本
 - Apple Silicon 或 Intel
+
+### 下载安装
+
+在 [Releases](https://github.com/liny005/portlens/releases) 下载 `PortLens.dmg` 把 PortLens 拖进应用程序。
+
+应用是 ad-hoc 签名 没有 Apple 开发者证书 首次打开会被 Gatekeeper 拦截。macOS 15 上先双击一次 再到 系统设置 → 隐私与安全性 点 仍要打开 或在终端执行：
+
+```bash
+xattr -cr /Applications/PortLens.app
+```
 
 ### 从源码构建
 
@@ -93,11 +112,14 @@ open PortLens.xcodeproj
 
 ### 重新生成 README 截图
 
-截图用演示数据渲染 不含真实进程 改动界面后运行：
+截图与演示动图用演示数据渲染 不含真实进程 中英各一套 改动界面后先构建再运行：
 
 ```bash
+./build.sh
 ./tools/screenshots.sh
 ```
+
+输出在 `docs/screenshots`：中文 `preview.png` `demo.gif`，英文 `preview-en.png` `demo-en.gif`。运行期间会结束正在运行的 PortLens 并在桌面短暂弹出窗口。
 
 ## 快捷键
 
@@ -126,7 +148,7 @@ PortLens 不需要任何系统权限就能查看端口与进程。
 
 - **数据源** `netstat -anv` 取端口与 PID 映射 `sysctl KERN_PROC` 取进程信息 `proc_pidfdinfo` 取套接字归属 `proc_pidrusage` 取内存
 - **零依赖** 纯 Swift + SwiftUI 单进程 无第三方库 无守护进程
-- **内存** 空闲时约 50 MB 采集一次约 30 毫秒
+- **内存** 启动后约 50 MB 打开过窗口后常驻 70 到 90 MB 关窗不释放是有意为之 换来再次打开秒开 采集一次约 30 毫秒
 - **进程唯一标识** `PID + 启动时刻` 终止前复核 防 PID 复用
 - **已否决的方案** Network Extension 需要签名与授权 `lsof` 比 `netstat` 慢且输出不稳定
 

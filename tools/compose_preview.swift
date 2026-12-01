@@ -1,6 +1,6 @@
-// 拼接 README 预览图 主窗口在上 小窗口 通知 设置三个并排在下
+// 拼接 README 预览图 主窗口在上 小窗口 右键菜单 通知 设置四个并排在下
 // 用法 swift tools/compose_preview.swift <截图目录> <输出文件>
-// 输入为截图工具产出的 main panel panel-notice settings 四张图 均按 Retina 原始分辨率使用 不缩放主窗口
+// 输入为截图工具产出的 main panel panel-menu panel-notice settings 五张图 均按 Retina 原始分辨率使用 不缩放主窗口
 
 import AppKit
 import CoreGraphics
@@ -37,12 +37,12 @@ func load(_ name: String) -> CGImage {
 
 /// 主窗口图
 let main = load("main")
-/// 下排三张图
-let bottom = [load("panel"), load("panel-notice"), load("settings")]
+/// 下排四张图
+let bottom = [load("panel"), load("panel-menu"), load("panel-notice"), load("settings")]
 
-// 画布宽度与主窗口一致 下排三张等宽 高度按各自比例
+// 画布宽度与主窗口一致 下排四张等宽 高度按各自比例
 let width = CGFloat(main.width)
-let columnWidth = floor((width - gap * 2) / 3)
+let columnWidth = floor((width - gap * 3) / 4)
 let bottomHeights = bottom.map { columnWidth * CGFloat($0.height) / CGFloat($0.width) }
 let bottomHeight = bottomHeights.max() ?? 0
 let totalHeight = CGFloat(main.height) + gap + bottomHeight
@@ -54,7 +54,7 @@ let context = CGContext(
     data: nil, width: Int(width), height: Int(totalHeight),
     bitsPerComponent: 8, bytesPerRow: 0,
     space: colorSpace,
-    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
 )!
 context.setFillColor(CGColor(
     colorSpace: colorSpace, components: [
