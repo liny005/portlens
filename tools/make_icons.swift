@@ -89,44 +89,198 @@ func lanczosUpscale(_ cgImage: CGImage, crop: CGRect, targetSide: CGFloat) -> CG
     return context.createCGImage(result, from: result.extent)!
 }
 
-/// 给方形图加圆角透明蒙版
-func roundedMask(_ cgImage: CGImage, radius: CGFloat) -> CGImage {
-    let side = CGFloat(cgImage.width)
-    let maskContext = CGContext(
-        data: nil, width: cgImage.width, height: cgImage.height,
-        bitsPerComponent: 8, bytesPerRow: cgImage.width,
-        space: CGColorSpaceCreateDeviceGray(),
-        bitmapInfo: CGImageAlphaInfo.none.rawValue
-    )!
-    maskContext.setFillColor(gray: 0, alpha: 1)
-    maskContext.fill(CGRect(x: 0, y: 0, width: side, height: side))
-    maskContext.setFillColor(gray: 1, alpha: 1)
-    let rect = CGRect(x: 0, y: 0, width: side, height: side)
-    let path = CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
-    maskContext.addPath(path)
-    maskContext.fillPath()
-    let mask = maskContext.makeImage()!
-    return cgImage.masking(mask)!
+/// 饱和度 通道最大值与最小值之差 中性灰底色上混合像素的饱和度与前景占比成正比
+func saturation(_ r: Int, _ g: Int, _ b: Int) -> Int {
+    max(r, g, b) - min(r, g, b)
 }
 
-// App 图标 1024 母版 裁剪 放大 居中放入 macOS 图标画布 画布留白 100 圆角按 824 的 22.5%
+/// 设计稿底色 取四角小块的平均值 避开图标与阴影
+func sampleBackground() -> (Int, Int, Int) {
+    let patch = 24
+    var total = [0, 0, 0]
+    var count = 0
+    // 四角各取一小块累加
+    let origins = [(0, 0), (imgW - patch, 0), (0, imgH - patch), (imgW - patch, imgH - patch)]
+    for origin in origins {
+        for y in origin.1..<(origin.1 + patch) {
+            for x in origin.0..<(origin.0 + patch) {
+                let offset = y * bpr + x * 4
+                total[0] += Int(pixels[offset])
+                total[1] += Int(pixels[offset + 1])
+                total[2] += Int(pixels[offset + 2])
+                count += 1
+            }
+        }
+    }
+
+    return (total[0] / count, total[1] / count, total[2] / count)
+}
+
+/// 包围盒中心
+let centerX = (minX + maxX) / 2
+let centerY = (minY + maxY) / 2
+
+/// 从某点朝包围盒中心方向向内行进 进入前景后再深入四个像素取色 避免取到过渡带 找不到返回空
+func foregroundNear(_ x: Int, _ y: Int) -> (Int, Int, Int)? {
+    let dx = Double(centerX - x)
+    let dy = Double(centerY - y)
+    let length = (dx * dx + dy * dy).squareRoot()
+    // 已在中心附近 直接取自身
+    if length < 1 {
+        let offset = y * bpr + x * 4
+        return (Int(pixels[offset]), Int(pixels[offset + 1]), Int(pixels[offset + 2]))
+    }
+
+    // 逐像素前进 最多六十像素
+    var entered = 0.0
+    for step in stride(from: 1.0, through: 60.0, by: 1.0) {
+        let sx = min(imgW - 1, max(0, x + Int((dx / length * step).rounded())))
+        let sy = min(imgH - 1, max(0, y + Int((dy / length * step).rounded())))
+        let offset = sy * bpr + sx * 4
+        let r = Int(pixels[offset]), g = Int(pixels[offset + 1]), b = Int(pixels[offset + 2])
+        if entered == 0 {
+            if saturation(r, g, b) >= 100 {
+                entered = step
+            }
+
+            continue
+        }
+
+        if step >= entered + 4 {
+            return (r, g, b)
+        }
+    }
+
+    return nil
+}
+
+/// 按最小二乘把混合像素投影到底色与前景色的连线上 估计前景占比 不依赖色度 抵抗压缩的色度抽样
+func coverage(_ r: Int, _ g: Int, _ b: Int, background: (Int, Int, Int), foreground: (Int, Int, Int)) -> Double {
+    let observedR = Double(background.0 - r), observedG = Double(background.1 - g), observedB = Double(background.2 - b)
+    let spanR = Double(background.0 - foreground.0)
+    let spanG = Double(background.1 - foreground.1)
+    let spanB = Double(background.2 - foreground.2)
+    let spanSquared = spanR * spanR + spanG * spanG + spanB * spanB
+    // 前景色与底色几乎相同 无法判断 按全透明处理
+    if spanSquared < 1 {
+        return 0
+    }
+
+    let projection = observedR * spanR + observedG * spanG + observedB * spanB
+    return min(1, max(0, projection / spanSquared))
+}
+
+/// 整数线性插值
+func interpolated(_ from: Int, _ to: Int, _ t: Double) -> Int {
+    Int((Double(from) + Double(to - from) * t).rounded())
+}
+
+/// 平滑阶梯 在下限以下为 0 上限以上为 1
+func smoothStep(_ low: Double, _ high: Double, _ value: Double) -> Double {
+    let t = min(1, max(0, (value - low) / (high - low)))
+    return t * t * (3 - 2 * t)
+}
+
+/// 按估计的前景占比从混合像素反推真实前景色 去掉底色成分
+func unmixed(_ value: Int, _ background: Int, _ alpha: Double) -> Int {
+    let restored = (Double(value) - (1 - alpha) * Double(background)) / alpha
+    return min(255, max(0, Int(restored.rounded())))
+}
+
+/// 抠图外扩带宽度 单位像素 只有这一圈按底色反推透明度
+let band = 6
+
+/// 包围盒四个角的区域边长 取边长的四分之一 既要盖住圆角 圆角约为边长的 22.5% 又不能触及镜头环 镜头环最近处离角约 28%
+let cornerSize = boxWidth / 4
+
+/// 透明度低于此值视为完全透明 滤掉压缩噪声
+let alphaFloor = 0.08
+
+/// 抠出图标 返回图像与其像素缓冲 缓冲须在图像使用期间保持存活
+func extractArtwork() -> (CGImage, [UInt8]) {
+    let x0 = max(0, minX - band)
+    let y0 = max(0, minY - band)
+    let width = min(imgW - 1, maxX + band) - x0 + 1
+    let height = min(imgH - 1, maxY + band) - y0 + 1
+    var buffer = [UInt8](repeating: 0, count: width * height * 4)
+    let background = sampleBackground()
+    for row in 0..<height {
+        for column in 0..<width {
+            let x = x0 + column
+            let y = y0 + row
+            let offset = y * bpr + x * 4
+            let r = Int(pixels[offset]), g = Int(pixels[offset + 1]), b = Int(pixels[offset + 2])
+            // 距包围盒各边的最小距离
+            let inside = min(x - minX, maxX - x, y - minY, maxY - y)
+            // 离边不小于带宽且不在四个角的区域 即图标内部深处 原样保留
+            let inCorner = min(x - minX, maxX - x) < cornerSize && min(y - minY, maxY - y) < cornerSize
+            var alpha = 1.0
+            var color = (r, g, b)
+            if inside < band || inCorner {
+                // 找不到前景说明离图标太远 保持透明
+                guard let near = foregroundNear(x, y) else {
+                    continue
+                }
+
+                let raw = coverage(r, g, b, background: background, foreground: near)
+                if raw < alphaFloor {
+                    continue
+                }
+
+                // 压缩振铃会让边缘内侧略微发透 把接近不透明的像素拉满
+                let lift = smoothStep(0.55, 0.9, raw)
+                alpha = raw + (1 - raw) * lift
+                // 外半圈以邻近前景色为准 越往内侧越信任反推出的颜色 最内侧即原始像素
+                let trust = min(1, max(0, (raw - 0.5) * 2))
+                color = (
+                    interpolated(near.0, unmixed(r, background.0, raw), trust),
+                    interpolated(near.1, unmixed(g, background.1, raw), trust),
+                    interpolated(near.2, unmixed(b, background.2, raw), trust)
+                )
+            }
+
+            let target = (row * width + column) * 4
+            buffer[target] = UInt8(min(255, (Double(color.0) * alpha).rounded()))
+            buffer[target + 1] = UInt8(min(255, (Double(color.1) * alpha).rounded()))
+            buffer[target + 2] = UInt8(min(255, (Double(color.2) * alpha).rounded()))
+            buffer[target + 3] = UInt8((alpha * 255).rounded())
+        }
+    }
+
+    let context = CGContext(
+        data: &buffer, width: width, height: height,
+        bitsPerComponent: 8, bytesPerRow: width * 4,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    )!
+    return (context.makeImage()!, buffer)
+}
+
+// App 图标 1024 母版 从设计稿抠图 去掉与底色的混合 包围盒放大到 824 居中放入画布 四周留白 100
 let artworkSide: CGFloat = 824
-let cropRect = CGRect(
-    x: CGFloat(minX) + 1,
-    y: CGFloat(minY) + 1,
-    width: CGFloat(boxWidth) - 2,
-    height: CGFloat(boxHeight) - 2
-)
-let upscaled = lanczosUpscale(image, crop: cropRect, targetSide: artworkSide)
-let masked = roundedMask(upscaled, radius: artworkSide * 0.225)
-let masterContext = CGContext(
-    data: nil, width: 1024, height: 1024,
-    bitsPerComponent: 8, bytesPerRow: 1024 * 4,
-    space: CGColorSpaceCreateDeviceRGB(),
-    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-)!
-masterContext.draw(masked, in: CGRect(x: 100, y: 100, width: artworkSide, height: artworkSide))
-let master = masterContext.makeImage()!
+let (artwork, artworkBuffer) = extractArtwork()
+let master: CGImage = withExtendedLifetime(artworkBuffer) {
+    let bandScale = artworkSide / CGFloat(boxWidth)
+    let fullSide = CGFloat(artwork.width) * bandScale
+    let upscaled = lanczosUpscale(
+        artwork,
+        crop: CGRect(x: 0, y: 0, width: artwork.width, height: artwork.height),
+        targetSide: fullSide
+    )
+    let masterContext = CGContext(
+        data: nil, width: 1024, height: 1024,
+        bitsPerComponent: 8, bytesPerRow: 1024 * 4,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    )!
+    // 抠图时向四周外扩的透明边距 换算到母版尺寸
+    let leftBorder = CGFloat(minX - max(0, minX - band)) * bandScale
+    let bottomBorder = CGFloat(minY - max(0, minY - band)) * bandScale
+    let originX = 100 - leftBorder
+    let originY = 100 - bottomBorder
+    masterContext.draw(upscaled, in: CGRect(x: originX, y: originY, width: fullSide, height: fullSide))
+    return masterContext.makeImage()!
+}
 
 // 导出函数
 func writePNG(_ cgImage: CGImage, to url: URL) {
