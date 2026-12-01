@@ -57,6 +57,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 	<string>PortLens</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.portlens.PortLens</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIconName</key>
 	<string>AppIcon</string>
 	<key>CFBundleInfoDictionaryVersion</key>

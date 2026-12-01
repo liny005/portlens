@@ -23,6 +23,14 @@ jobs:
       - name: 打包 app
         run: ditto -c -k --keepParent build/PortLens.app PortLens.app.zip
 
+      # staging 目录放 app 与 Applications 链接 打成拖拽安装式压缩 dmg
+      - name: 打包 dmg
+        run: |
+          STAGING="$(mktemp -d)"
+          cp -R build/PortLens.app "$STAGING/"
+          ln -s /Applications "$STAGING/Applications"
+          hdiutil create -volname PortLens -srcfolder "$STAGING" -ov -format UDZO -o PortLens.dmg
+
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
@@ -33,4 +41,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: PortLens.app.zip
+          files: |
+            PortLens.app.zip
+            PortLens.dmg
