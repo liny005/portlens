@@ -3,7 +3,7 @@ import Foundation
 /// 搜索条件项 空格分隔为与关系
 enum SearchTerm: Equatable {
 
-    /// 自由文本 同时匹配端口号 进程名 PID
+    /// 自由文本 端口号 进程名 PID 与路径都按片段匹配 不区分大小写
     case text(String)
 
     /// 端口范围 闭区间
@@ -72,14 +72,12 @@ enum SearchFilter {
         }
     }
 
-    /// 自由文本匹配 数值时同时比较端口号与进程编号 文本时匹配进程名与路径
+    /// 自由文本匹配 端口号与进程编号按数字片段匹配 输入 808 命中 8080 输入 18 命中 1810 进程名与路径按文本片段匹配
+    /// 要精确匹配端口号或进程编号用键值限定 port: 与 pid:
     private static func matchesText(_ row: PortRow, _ text: String) -> Bool {
-        if let number = Int(text) {
-            if row.port == number { return true }
-            if row.pid == number { return true }
-            return row.process?.name.contains(text) ?? false
-        }
         let lowered = text.lowercased()
+        if String(row.port).contains(text) { return true }
+        if String(row.pid).contains(text) { return true }
         if row.process?.name.lowercased().contains(lowered) == true { return true }
         if let exe = row.process?.exe, exe.lowercased().contains(lowered) { return true }
         return false
