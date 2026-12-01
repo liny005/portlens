@@ -27,12 +27,9 @@ See which process is using a port, right from your macOS menu bar
 
 - **Find who owns a port** — which process listens on which port, with name, PID, memory and uptime
 - **Inspect details** — resident memory, memory footprint, start time, executable path, IPv4 and IPv6
-- **Kill processes safely** — process identity and port ownership are re-checked first so a reused PID never gets killed by mistake; root processes go through the system authorization prompt
-- **Detect respawns** — a process relaunched by its supervisor is reported honestly instead of a false "success"
-- **Search** — port, process name or PID, with `port:`, `pid:`, `name:` and ranges like `8000-9000`
+- **Kill processes safely** — process identity and port ownership are re-checked first so a reused PID never gets killed by mistake; root processes go through the system authorization prompt; a relaunched process is reported honestly instead of a false "success"
+- **Search** — substring match across port, PID, process name and path (typing `808` finds `8080`), plus exact `port:`, `pid:`, `name:` and ranges like `8000-9000`
 - **Context menu** — copy the port, PID, `lsof` and `kill` commands, or open `localhost:<port>` in your browser
-- **Resizable panel** — drag the handle to make the menu bar panel taller; the height is remembered
-- **English and Simplified Chinese** — follows your system language
 
 ## What it detects
 

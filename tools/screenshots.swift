@@ -366,7 +366,30 @@ struct ScreenshotTool {
             CGImageDestinationAddImage(dest, images[index], [kCGImagePropertyGIFDictionary: gif] as CFDictionary)
         }
         guard CGImageDestinationFinalize(dest) else { return }
+        ensureLoopForever(path)
         print("gif \(path) \(frames.count) 帧")
+    }
+
+    /// 确保 GIF 带无限循环扩展
+    /// ImageIO 对循环次数 0 不输出 NETSCAPE 扩展 浏览器就按播一次处理 这里在全局颜色表后补插该扩展
+    static func ensureLoopForever(_ path: String) {
+        let url = URL(fileURLWithPath: path)
+        guard let data = try? Data(contentsOf: url), data.count > 13 else { return }
+        guard data.range(of: Data("NETSCAPE2.0".utf8)) == nil,
+              data.prefix(3) == Data("GIF".utf8) else { return }
+        let packed = data[10]
+        var offset = 13
+        if packed & 0x80 != 0 {
+            offset += 3 * (1 << Int((packed & 0x07) + 1))
+        }
+
+        // 应用扩展 三字节引导 标识符十一字节 子块三个数据字节 循环次数全零表示无限 末尾结束符
+        var ext = Data([0x21, 0xFF, 0x0B])
+        ext.append(Data("NETSCAPE2.0".utf8))
+        ext.append(Data([0x03, 0x01, 0x00, 0x00, 0x00]))
+        var out = data
+        out.insert(contentsOf: ext, at: offset)
+        try? out.write(to: url)
     }
 
     /// 渲染小窗口到无边框宿主
@@ -401,6 +424,8 @@ struct ScreenshotTool {
         model.openSettingsWindow = { WindowManager.shared.showSettings() }
         model.closePanelWindow = {}
         model.panelPresented = true
+        // 语言卡的分段高亮与本次渲染语言保持一致 否则英文图里高亮停在跟随系统
+        model.language = UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first == "en" ? "en" : "zh-Hans"
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             let rows = DemoData.rows()
