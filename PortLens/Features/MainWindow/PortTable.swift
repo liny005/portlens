@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// 端口表格 八列 单击选中展开详情面板 终止入口在详情面板与快捷键 新行带蓝点
+/// 端口表格 八列 单击选中展开详情面板 终止入口在详情面板与快捷键 新行带蓝点 行可右键
 @MainActor
 struct PortTable: View {
 
@@ -46,6 +46,13 @@ struct PortTable: View {
             TableColumn("内存", value: \.sortRSSValue) { row in memoryCell(row) }.width(90)
             TableColumn("已运行", value: \.sortStartValue) { row in uptimeCell(row) }.width(100)
         }
+        // 右键未选中行时表格会先选中它 空集合时退回当前选中行
+        .contextMenu(forSelectionType: String.self) { ids in
+            if let id = ids.first ?? model.selectedKey,
+               let row = model.rows.first(where: { $0.id == id }) {
+                RowContextMenu(row: row)
+            }
+        }
     }
 
     /// 端口单元格 新行带左缘蓝点
@@ -73,7 +80,7 @@ struct PortTable: View {
         Text(row.addr)
             .font(.system(size: 12, design: .monospaced))
             .foregroundStyle(textColor(row))
-            .help(row.v46 ? "同时监听 IPv4 与 IPv6" : "")
+            .help(row.v46 ? String(localized: "同时监听 IPv4 与 IPv6") : "")
     }
 
     /// 进程单元格 图标 名称 属主标记 已退出写明来源不可信

@@ -1,21 +1,32 @@
 import AppKit
 import SwiftUI
 
-/// 菜单栏小窗口 头部 搜索 吸顶表头 列表 底部
+/// 菜单栏小窗口 头部 搜索 吸顶表头 列表 底部 拖拽把手
 @MainActor
 struct MenuBarPanelView: View {
 
     /// 共享视图模型
     @Environment(AppModel.self) private var model
 
-    /// 小窗口布局 自上而下 头部 搜索 列表 底部 方向键移动选中 确认时叠加弹层
+    /// 本次拖动开始时的列表高度 空表示未在拖动
+    @State private var resizeOriginHeight: CGFloat?
+
+    /// 头部统计的提示是否显示
+    @State private var summaryTip = false
+
+    /// 列表最小高度 表头加三行
+    private static let minListHeight = PanelHeaderRow.height + PanelRowView.rowHeight * 3
+
+    /// 小窗口布局 自上而下 头部 搜索 列表 底部 把手 方向键移动选中 确认时叠加弹层
     var body: some View {
         ZStack {
             VStack(spacing: 0) {
-                header
+                // 头部高于搜索框 让统计提示压在搜索框之上
+                header.zIndex(1)
                 PanelSearchField()
                 list
                 footer
+                resizeGrip
             }
             if let row = model.panelConfirmRow {
                 PanelConfirmOverlay(
@@ -49,6 +60,7 @@ struct MenuBarPanelView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.tail)
+                .panelTip(model.panelSummaryText, shown: $summaryTip)
             Spacer()
             settingsButton
             Button {
@@ -98,7 +110,7 @@ struct MenuBarPanelView: View {
         .help("设置 ⌘,")
     }
 
-    /// 列表 吸顶表头 超出滚动 选中变化时滚动到选中行
+    /// 列表 吸顶表头 高度取把手设定的值 超出滚动 选中变化时滚动到选中行
     private var list: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -110,15 +122,70 @@ struct MenuBarPanelView: View {
                     }
                 }
             }
-            .frame(maxHeight: 338)
+            // 必须用固定高度 面板按内容理想尺寸定大小 用上限时列表接受面板现有高度 内容永远不超过面板 面板只会缩不会长
+            .frame(height: effectiveListHeight)
             .overlay(alignment: .top) {
                 Divider()
+            }
+            // 进程名提示画在列表层 懒加载栈不认 zIndex 行内绘制会被下一行盖住 行只上报进程名的位置
+            .overlayPreferenceValue(PanelTipKey.self) { target in
+                GeometryReader { proxy in
+                    if let target {
+                        let bounds = proxy[target.anchor]
+                        PanelTip(text: target.text)
+                            .fixedSize()
+                            // 零尺寸框架顶对齐 提示左上角落在定位点
+                            .frame(width: 0, height: 0, alignment: .topLeading)
+                            .position(x: bounds.minX, y: bounds.maxY + 6)
+                    }
+                }
+                .allowsHitTesting(false)
             }
             .onChange(of: model.selectedKey) { _, key in
                 guard let key else { return }
                 proxy.scrollTo(key)
             }
         }
+    }
+
+    /// 列表最大高度 当前屏幕可用高度减去头部 搜索 底部 把手与上下边距
+    private var maxListHeight: CGFloat {
+        let visible = NSScreen.main?.visibleFrame.height ?? 900
+        return max(Self.minListHeight, visible - 160)
+    }
+
+    /// 列表高度上限 存储值超出当前屏幕时按上限截断
+    private var effectiveListHeight: CGFloat {
+        min(CGFloat(model.panelListHeight), maxListHeight)
+    }
+
+    /// 底部拖拽把手 常驻短横线 按住上下拖动改写列表高度 悬停显示上下伸缩光标
+    private var resizeGrip: some View {
+        RoundedRectangle(cornerRadius: 1.5)
+            .fill(Color(NSColor.tertiaryLabelColor))
+            .frame(width: 36, height: 4)
+            .frame(maxWidth: .infinity)
+            .frame(height: 10)
+            .contentShape(Rectangle())
+            .background(ResizeCursorArea())
+            .gesture(resizeGesture)
+            .help("上下拖动调整可见行数")
+    }
+
+    /// 把手拖动手势 位移按窗口坐标计算 把手随面板长高而移动 局部坐标量不出位移
+    private var resizeGesture: some Gesture {
+        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+            .onChanged { value in
+                // 首次回调记下起始高度 之后的高度都相对它计算 触顶后回拖不跳变
+                let origin = resizeOriginHeight ?? effectiveListHeight
+                resizeOriginHeight = origin
+
+                let height = origin + value.translation.height
+                model.panelListHeight = Double(min(max(height, Self.minListHeight), maxListHeight))
+            }
+            .onEnded { _ in
+                resizeOriginHeight = nil
+            }
     }
 
     /// 行区域 空状态或数据行
@@ -175,8 +242,8 @@ struct MenuBarPanelView: View {
             } else {
                 HStack {
                     Text(model.panelIsFiltered
-                         ? "匹配 \(model.panelRows.count) 行"
-                         : "双击某一行可在主窗口中查看")
+                         ? String(localized: "匹配 \(String(model.panelRows.count)) 行")
+                         : String(localized: "双击某一行可在主窗口中查看"))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -251,11 +318,14 @@ struct PanelSearchField: View {
 @MainActor
 struct PanelHeaderRow: View {
 
+    /// 表头行高 把手最小高度按它计算
+    static let height: CGFloat = 26
+
     /// 表头行
     var body: some View {
         HStack(spacing: 5) {
             Text("端口").frame(width: 42, alignment: .leading)
-            Text("协议").frame(width: 28, alignment: .leading)
+            Text("协议").frame(width: 56, alignment: .leading)
             Text("进程").frame(maxWidth: .infinity, alignment: .leading)
             Text("PID").frame(width: 54, alignment: .leading)
             Text("操作").frame(width: 56, alignment: .center)
@@ -263,7 +333,7 @@ struct PanelHeaderRow: View {
         .font(.system(size: 12, weight: .semibold))
         .foregroundStyle(.secondary)
         .padding(.horizontal, 14)
-        .frame(height: 26)
+        .frame(height: Self.height)
         .background(Color(NSColor.controlBackgroundColor))
         .overlay(alignment: .bottom) {
             Divider()
@@ -271,7 +341,7 @@ struct PanelHeaderRow: View {
     }
 }
 
-/// 小窗口行 单击选中 双击跳转 终止按钮是真实列 各行同宽同位置
+/// 小窗口行 单击选中 双击跳转 右键菜单与主窗口共用 终止按钮是真实列 各行同宽同位置
 @MainActor
 struct PanelRowView: View {
 
@@ -281,8 +351,14 @@ struct PanelRowView: View {
     /// 共享视图模型
     @Environment(AppModel.self) private var model
 
+    /// 行高 把手最小高度按它计算
+    static let rowHeight: CGFloat = 32
+
     /// 悬停状态
     @State private var hovered = false
+
+    /// 进程名提示是否显示 显示期间向列表上报进程名位置 由列表层绘制提示
+    @State private var nameTip = false
 
     /// 行内容 单击由 Button 承载 立即响应不等待双击判定 双击用并行手势跳转 终止按钮独占末列
     var body: some View {
@@ -303,7 +379,7 @@ struct PanelRowView: View {
                     }
                     .frame(width: 42, alignment: .leading)
                     Text(row.proto)
-                        .frame(width: 28, alignment: .leading)
+                        .frame(width: 56, alignment: .leading)
                     nameCell
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(verbatim: row.exited ? "" : "\(row.pid)")
@@ -324,9 +400,12 @@ struct PanelRowView: View {
                 .frame(width: 56, alignment: .center)
         }
         .padding(.horizontal, 14)
-        .frame(minHeight: 32)
+        .frame(minHeight: Self.rowHeight)
         .background(rowBackground)
         .foregroundStyle(rowForeground)
+        .contextMenu {
+            RowContextMenu(row: row)
+        }
         .onHover { hovering in
             hovered = hovering
         }
@@ -346,7 +425,7 @@ struct PanelRowView: View {
                 Text("终止")
             }
             .buttonStyle(KillButtonStyle(onAccent: model.selectedKey == row.id))
-            .help(row.process?.uid == 0 ? "终止进程 需要管理员密码" : "终止进程")
+            .help(row.process?.uid == 0 ? String(localized: "终止进程 需要管理员密码") : String(localized: "终止进程"))
         }
     }
 
@@ -360,7 +439,11 @@ struct PanelRowView: View {
                     Text(process.name)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                        .help(process.name)
+                        .anchorPreference(key: PanelTipKey.self, value: .bounds) { anchor in
+                            // 只有显示提示的行上报 避免每行都向上传值
+                            nameTip ? PanelTipTarget(text: process.name, anchor: anchor) : nil
+                        }
+                        .panelTipHover(shown: $nameTip)
                     if process.uid == 0 {
                         Image(systemName: "lock")
                             .font(.system(size: 11))
@@ -463,20 +546,141 @@ struct PanelConfirmOverlay: View {
 
     /// 确认按钮文案 root 提示需要密码 强制写明不可撤销
     private var confirmTitle: String {
-        if force { return "强制终止" }
-        return row.process?.uid == 0 ? "终止…" : "终止"
+        if force { return String(localized: "强制终止") }
+        return row.process?.uid == 0 ? String(localized: "终止…") : String(localized: "终止")
     }
 
     /// 确认文案 与主窗口弹窗一致
     private var message: String {
-        let name = row.process?.name ?? "进程"
+        let name = row.process?.name ?? String(localized: "进程")
         let portText = Format.ports(ports)
         if force {
-            return "强制终止 \(name)（PID \(row.pid)）？未保存的数据会丢失，此操作不可撤销。"
+            return String(localized: "强制终止 \(name)（PID \(String(row.pid))）？未保存的数据会丢失，此操作不可撤销。")
         }
         if row.process?.uid == 0 {
-            return "终止 root 进程 \(name)？需要管理员密码，可能影响系统服务。端口 \(portText) 会被释放。端口归属无法复核，仅按 PID 唯一标识校验。"
+            return String(localized: "终止 root 进程 \(name)？需要管理员密码，可能影响系统服务。端口 \(portText) 会被释放。端口归属无法复核，仅按 PID 唯一标识校验。")
         }
-        return "终止 \(name)（PID \(row.pid)）？端口 \(portText) 会被释放。"
+        return String(localized: "终止 \(name)（PID \(String(row.pid))）？端口 \(portText) 会被释放。")
+    }
+}
+
+/// 面板内自绘的提示标签 浅底圆角卡片 深色外观自动适配 不响应点击
+@MainActor
+struct PanelTip: View {
+
+    /// 提示文本
+    let text: String
+
+    /// 标签本体
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11))
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Color(NSColor.windowBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(NSColor.separatorColor), lineWidth: 1))
+            .shadow(color: .black.opacity(0.15), radius: 5, y: 2)
+            .allowsHitTesting(false)
+    }
+}
+
+/// 面板内悬停延时 只维护显示状态 不绘制 由调用方决定提示画在哪里
+/// 菜单栏面板能成为键窗口但应用不激活 系统提示标签只在应用激活时出现 所以 help 在面板内无效 改为自绘
+@MainActor
+struct PanelTipHoverModifier: ViewModifier {
+
+    /// 提示是否显示 对外绑定
+    @Binding var shown: Bool
+
+    /// 延时任务
+    @State private var task: Task<Void, Never>?
+
+    /// 悬停 0.6 秒后显示 离开或消失时立即收起
+    func body(content: Content) -> some View {
+        content
+            .onHover { hovering in
+                task?.cancel()
+                task = nil
+                if hovering {
+                    task = Task {
+                        try? await Task.sleep(nanoseconds: 600_000_000)
+                        guard !Task.isCancelled else { return }
+                        shown = true
+                    }
+                } else {
+                    shown = false
+                }
+            }
+            .onDisappear {
+                task?.cancel()
+                shown = false
+            }
+    }
+}
+
+/// 进程名提示的定位信息 提示文本与宿主文本的边界
+struct PanelTipTarget {
+
+    /// 提示文本
+    let text: String
+
+    /// 宿主文本的边界
+    let anchor: Anchor<CGRect>
+}
+
+/// 进程名提示的偏好键 只有正在显示提示的行会发布 多行同时发布时取先者
+struct PanelTipKey: PreferenceKey {
+
+    /// 默认无提示
+    static var defaultValue: PanelTipTarget?
+
+    /// 合并偏好 取先者
+    static func reduce(value: inout PanelTipTarget?, nextValue: () -> PanelTipTarget?) {
+        value = value ?? nextValue()
+    }
+}
+
+extension View {
+
+    /// 面板内悬停提示 悬停 0.6 秒后在自身下方显示提示标签 适用于不会被相邻视图遮挡的位置
+    func panelTip(_ text: String, shown: Binding<Bool>) -> some View {
+        panelTipHover(shown: shown)
+            .overlay(alignment: .topLeading) {
+                if shown.wrappedValue {
+                    PanelTip(text: text)
+                        .fixedSize()
+                        .offset(y: 20)
+                }
+            }
+    }
+
+    /// 面板内悬停延时 只维护显示状态 不绘制
+    func panelTipHover(shown: Binding<Bool>) -> some View {
+        modifier(PanelTipHoverModifier(shown: shown))
+    }
+}
+
+/// 把手光标层 借平台视图注册上下伸缩光标矩形 鼠标进入把手区域时由系统切换光标
+@MainActor
+struct ResizeCursorArea: NSViewRepresentable {
+
+    /// 创建光标视图
+    func makeNSView(context: Context) -> ResizeCursorView {
+        ResizeCursorView()
+    }
+
+    /// 光标矩形随视图尺寸自动重注册 无需更新
+    func updateNSView(_ nsView: ResizeCursorView, context: Context) {
+    }
+}
+
+/// 承载光标矩形的空视图 不绘制不接管事件 部署目标 14.4 没有十五才有的 pointerStyle
+@MainActor
+final class ResizeCursorView: NSView {
+
+    /// 注册光标矩形 整个区域显示上下伸缩光标
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .resizeUpDown)
     }
 }
