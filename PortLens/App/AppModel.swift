@@ -172,6 +172,11 @@ final class AppModel {
     /// 小窗口打开
     var panelPresented = false
 
+    /// 是否有可见界面 小窗口打开或主窗口可见且应用活跃 采集与走秒共用此门控
+    var surfaceVisible: Bool {
+        panelPresented || (mainVisible && NSApp.isActive)
+    }
+
     /// 主窗口终止中的行键
     var killBusyKey: String?
 
@@ -193,7 +198,7 @@ final class AppModel {
     /// 通知被悬停 暂停自动消失
     var noticeHovered = false
 
-    /// 用于时长显示的当前时刻 每秒更新
+    /// 用于时长显示的当前时刻 界面可见时每秒更新
     var now = Date()
 
     /// 主窗口搜索框聚焦信号
@@ -229,7 +234,7 @@ final class AppModel {
     /// 小窗口通知自动消失任务
     private var panelNoticeTask: Task<Void, Never>?
 
-    /// 每秒更新当前时刻的任务
+    /// 每秒更新当前时刻的任务 无可见界面时不走秒
     private var tickTimer: Timer?
 
     /// 打开主窗口的闭包 由应用层注入 避免依赖界面实现
@@ -251,7 +256,7 @@ final class AppModel {
         panelView.ownerFilter = defaultOwnerFilter
         scheduler.gate = { [weak self] in
             guard let self else { return false }
-            return self.panelPresented || (self.mainVisible && NSApp.isActive)
+            return self.surfaceVisible
         }
         scheduler.fire = { [weak self] in
             self?.collect()
@@ -261,7 +266,8 @@ final class AppModel {
         scheduler.start()
         tickTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
             Task { @MainActor [weak self] in
-                self?.now = Date()
+                guard let self, self.surfaceVisible else { return }
+                self.now = Date()
             }
         }
         collect()
@@ -421,6 +427,8 @@ final class AppModel {
     /// 门控打开时补一次采集 用于小窗口打开或主窗口重新可见
     func refreshOnVisible() {
         guard panelPresented || mainVisible else { return }
+        // 重新可见先更新当前时刻 补齐界面隐藏期间冻结的走秒
+        now = Date()
         guard collectTask == nil else { return }
         if let lastRefresh, now.timeIntervalSince(lastRefresh) < Double(interval ?? 2) { return }
         collect()
