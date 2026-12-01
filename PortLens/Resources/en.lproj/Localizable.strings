@@ -172,14 +172,21 @@
 "手动" = "Manual";
 "手动模式下按 ⌘R 采集" = "In manual mode, press ⌘R to refresh";
 "小窗口默认筛选" = "Default Panel Filters";
-"只作用于菜单栏小窗口 改动立即生效并记住 主窗口始终从全部开始 自行筛选" = "Applies to the menu bar panel only. Changes take effect immediately and are saved. The main window always starts unfiltered.";
+"只作用于菜单栏小窗口 主窗口始终从全部开始 自行筛选" = "Applies to the menu bar panel only. The main window always starts unfiltered.";
 "登录后自动启动" = "Launch at Login";
 "全局热键" = "Global Hotkey";
 "请按下新的组合" = "Press a New Key Combination";
 "录入" = "Record";
 "停用" = "Disable";
 "未启用" = "Not Set";
-"在任何应用里按下即呼出主窗口并聚焦搜索 需包含 ⌘ ⌥ ⌃ 之一 与其他软件重复时无法检测 按下无效就换一组" = "Press in any app to open the main window and focus search. Must include ⌘, ⌥, or ⌃. Conflicts with other apps can't be detected; if nothing happens, try another combo.";
+"在任何应用里按下 需包含 ⌘ ⌥ ⌃ 之一 与其他软件重复时无法检测 按下无效就换一组" = "Works in any app. Must include one of ⌘ ⌥ ⌃. Hotkey conflicts with other apps can't be detected; if nothing happens, try another combination.";
+/* 语言 */
+"语言" = "Language";
+"跟随系统" = "System";
+"确认" = "Apply";
+"点窗口底部的确认后生效 切换语言时应用自动重启" = "Takes effect from Confirm at the bottom; switching language restarts the app";
+"呼出主窗口并聚焦搜索" = "Opens the main window and focuses search";
+
 "应用内快捷键" = "App Shortcuts";
 "小窗口移动选中" = "Move Selection";
 "取消 清空 关闭" = "Cancel, Clear, Close";

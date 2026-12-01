@@ -10,15 +10,66 @@ struct SettingsView: View {
     /// 是否正在录制全局热键
     @State private var recording = false
 
-    /// 设置内容 刷新 显示 登录项 全局热键四张卡片
+    /// 语言草稿
+    @State private var draftLanguage = "system"
+
+    /// 刷新间隔草稿
+    @State private var draftInterval: Int? = 2
+
+    /// 小窗口默认协议筛选草稿
+    @State private var draftProto: ProtoFilter = .all
+
+    /// 小窗口默认属主筛选草稿
+    @State private var draftOwner: OwnerFilter = .all
+
+    /// 登录自启草稿
+    @State private var draftLaunch = true
+
+    /// 全局热键草稿 未变 录入新组合 停用
+    private enum HotKeyDraft: Equatable {
+
+        /// 未改动
+        case unchanged
+
+        /// 录入了新组合
+        case set(HotKeyCombo)
+
+        /// 停用
+        case cleared
+    }
+
+    /// 全局热键草稿
+    @State private var draftHotKey: HotKeyDraft = .unchanged
+
+    /// 草稿是否已从模型同步 避免覆盖用户改动
+    @State private var synced = false
+
+    /// 热键草稿对应的生效组合
+    private var effectiveHotKey: HotKeyCombo? {
+        switch draftHotKey {
+        case .unchanged: return model.hotKey
+        case .set(let combo): return combo
+        case .cleared: return nil
+        }
+    }
+
+    /// 是否有未确认的改动
+    private var hasChanges: Bool {
+        draftLanguage != model.language
+            || draftInterval != model.interval
+            || draftProto != model.defaultProtoFilter
+            || draftOwner != model.defaultOwnerFilter
+            || draftLaunch != model.launchAtLogin
+            || effectiveHotKey != model.hotKey
+    }
+
+    /// 设置内容 除热键外全部为草稿 底部确认统一提交
     var body: some View {
         VStack(spacing: 14) {
             card {
                 VStack(alignment: .leading, spacing: 10) {
                     rowTitle("clock", tint: Color(hex: 0x0066CC), "刷新间隔")
-                    Picker("", selection: Binding(
-                        get: { model.interval },
-                        set: { model.setInterval($0) })) {
+                    Picker("", selection: $draftInterval) {
                         Text("1 秒").tag(Int?.some(1))
                         Text("2 秒").tag(Int?.some(2))
                         Text("5 秒").tag(Int?.some(5))
@@ -40,34 +91,41 @@ struct SettingsView: View {
                         Text("小窗口默认筛选")
                             .font(.system(size: 13, weight: .semibold))
                     }
-                    Picker("", selection: Binding(
-                        get: { model.defaultProtoFilter },
-                        set: { model.setDefaultProtoFilter($0) })) {
+                    Picker("", selection: $draftProto) {
                         Text("所有协议").tag(ProtoFilter.all)
                         Text("仅 TCP").tag(ProtoFilter.tcp)
                         Text("仅 UDP").tag(ProtoFilter.udp)
                     }
                     .labelsHidden()
                     .pickerStyle(.segmented)
-                    Picker("", selection: Binding(
-                        get: { model.defaultOwnerFilter },
-                        set: { model.setDefaultOwnerFilter($0) })) {
+                    Picker("", selection: $draftOwner) {
                         Text("所有用户").tag(OwnerFilter.all)
                         Text("本用户").tag(OwnerFilter.mine)
                         Text("仅 root").tag(OwnerFilter.root)
                     }
                     .labelsHidden()
                     .pickerStyle(.segmented)
-                    hint("只作用于菜单栏小窗口 改动立即生效并记住 主窗口始终从全部开始 自行筛选")
+                    hint("只作用于菜单栏小窗口 主窗口始终从全部开始 自行筛选")
+                }
+            }
+            card {
+                VStack(alignment: .leading, spacing: 10) {
+                    rowTitle("character.globe", tint: Color(hex: 0x0066CC), "语言")
+                    Picker("", selection: $draftLanguage) {
+                        Text("跟随系统").tag("system")
+                        Text("简体中文").tag("zh-Hans")
+                        Text("English").tag("en")
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    hint("点窗口底部的确认后生效 切换语言时应用自动重启")
                 }
             }
             card {
                 HStack {
                     rowTitle("power", tint: Color(hex: 0xB35C00), "登录后自动启动")
                     Spacer()
-                    Toggle("", isOn: Binding(
-                        get: { model.launchAtLogin },
-                        set: { model.setLaunchAtLogin($0) }))
+                    Toggle("", isOn: $draftLaunch)
                         .labelsHidden()
                         .toggleStyle(.switch)
                         .controlSize(.small)
@@ -84,29 +142,33 @@ struct SettingsView: View {
                                 .foregroundStyle(.secondary)
                             Button("取消") { recording = false }
                                 .controlSize(.small)
-                        } else if let combo = model.hotKey {
-                            Text(HotKeyText.label(combo))
-                                .font(.system(size: 12, weight: .medium, design: .monospaced))
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(Color(NSColor.quaternaryLabelColor).opacity(0.25), in: RoundedRectangle(cornerRadius: 5))
-                            Button("录入") { recording = true }
-                                .controlSize(.small)
-                            Button("停用") { model.setHotKey(nil) }
-                                .controlSize(.small)
                         } else {
-                            Text("未启用")
-                                .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
+                            if let combo = effectiveHotKey {
+                                Text(HotKeyText.label(combo))
+                                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 3)
+                                    .background(Color(NSColor.quaternaryLabelColor).opacity(0.25), in: RoundedRectangle(cornerRadius: 5))
+                            } else {
+                                Text("未启用")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(.secondary)
+                            }
                             Button("录入") { recording = true }
                                 .controlSize(.small)
+                            Button("停用") { draftHotKey = .cleared }
+                                .controlSize(.small)
+                                .disabled(effectiveHotKey == nil)
                         }
                     }
-                    // 录制时接管键盘焦点的隐形视图
+                    // 用途常显 不依赖下面的小字说明
+                    Text("呼出主窗口并聚焦搜索")
+                        .font(.system(size: 12))
+                    // 录制时接管键盘焦点的隐形视图 录制结果只进草稿
                     HotKeyRecorder(recording: $recording) { combo in
                         recording = false
                         if let combo {
-                            model.setHotKey(combo)
+                            draftHotKey = .set(combo)
                         }
                     }
                     .frame(width: 0, height: 0)
@@ -115,7 +177,7 @@ struct SettingsView: View {
                             .font(.system(size: 11))
                             .foregroundStyle(Color(hex: 0xD70015))
                     } else {
-                        hint("在任何应用里按下即呼出主窗口并聚焦搜索 需包含 ⌘ ⌥ ⌃ 之一 与其他软件重复时无法检测 按下无效就换一组")
+                        hint("在任何应用里按下 需包含 ⌘ ⌥ ⌃ 之一 与其他软件重复时无法检测 按下无效就换一组")
                     }
                 }
             }
@@ -133,11 +195,41 @@ struct SettingsView: View {
                     hint("Esc 与方向键在小窗口内生效 Esc 依次取消确认 清空搜索 关闭面板")
                 }
             }
+            // 页面级确认 提交全部草稿 语言切换会触发重启 放在最后
+            HStack {
+                Spacer()
+                Button("确认", action: applyDrafts)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!hasChanges)
+            }
+        }
+        .onAppear {
+            guard !synced else { return }
+            synced = true
+            draftLanguage = model.language
+            draftInterval = model.interval
+            draftProto = model.defaultProtoFilter
+            draftOwner = model.defaultOwnerFilter
+            draftLaunch = model.launchAtLogin
         }
         .padding(14)
         .frame(width: 380, alignment: .top)
         .fixedSize(horizontal: false, vertical: true)
         .background(Color(NSColor.windowBackgroundColor))
+    }
+
+    /// 提交全部草稿 先应用普通设置 语言切换放最后 因为它会重启应用
+    private func applyDrafts() {
+        model.setInterval(draftInterval)
+        model.setDefaultProtoFilter(draftProto)
+        model.setDefaultOwnerFilter(draftOwner)
+        model.setLaunchAtLogin(draftLaunch)
+        if effectiveHotKey != model.hotKey {
+            model.setHotKey(effectiveHotKey)
+        }
+        if draftLanguage != model.language {
+            model.setLanguage(draftLanguage)
+        }
     }
 
     /// 卡片容器 白底圆角浮于浅灰窗口背景

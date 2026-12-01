@@ -91,6 +91,35 @@ final class AppModel {
         }
     }
 
+    /// 界面语言 system 跟随系统 其余为语言标识 持久化 切换后需重启生效
+    var language: String = UserDefaults.standard.string(forKey: "language") ?? "system" {
+        didSet {
+            UserDefaults.standard.set(language, forKey: "language")
+        }
+    }
+
+    /// 确认切换界面语言 写 AppleLanguages 覆盖 跟随系统时移除覆盖 由独立 shell 进程在本进程退出后重新拉起
+    /// 语言解析依赖包内的 lproj 目录 必须重启进程 不能热切换
+    func setLanguage(_ raw: String) {
+        guard raw != language else { return }
+        language = raw
+        if raw == "system" {
+            UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+        } else {
+            UserDefaults.standard.set([raw], forKey: "AppleLanguages")
+        }
+
+        // 偏好默认异步落盘 显式同步一次 保证新进程读到所选语言
+        UserDefaults.standard.synchronize()
+        // shell 是独立进程 本进程退出后由 launchd 接管 睡一秒等退出完成再拉起
+        // 不用 NSWorkspace 的 openApplication 它随本进程终止而被取消 应用退出后不会回来
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/bin/sh")
+        proc.arguments = ["-c", "sleep 1; open \"\(Bundle.main.bundlePath)\""]
+        try? proc.run()
+        NSApp.terminate(nil)
+    }
+
     /// 登录项注册由应用层注入 设置开关变化时调用
     var applyLaunchAtLogin: (Bool) -> Void = { _ in }
 
