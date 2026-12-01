@@ -17,6 +17,9 @@ final class WindowManager: NSObject, NSWindowDelegate {
     /// 视图模型弱引用
     private weak var model: AppModel?
 
+    /// 待办的搜索框聚焦 全局热键呼出后等窗口成为键窗口再兑现
+    private var pendingSearchFocus = false
+
     /// 绑定视图模型 由应用启动时注入
     func attach(model: AppModel) {
         self.model = model
@@ -34,6 +37,23 @@ final class WindowManager: NSObject, NSWindowDelegate {
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         closePanels()
+    }
+
+    /// 全局热键呼出 显示主窗口 不改动当前选中 并在成为键窗口后聚焦搜索框
+    func showFromHotKey() {
+        show(selecting: nil)
+        pendingSearchFocus = true
+        // 窗口已经是键窗口时不会再收到成为键窗口的通知 直接聚焦
+        if window?.isKeyWindow == true {
+            focusPendingSearch()
+        }
+    }
+
+    /// 兑现待办的搜索框聚焦 没有待办则不做任何事
+    private func focusPendingSearch() {
+        guard pendingSearchFocus else { return }
+        pendingSearchFocus = false
+        model?.focusMainSearch()
     }
 
     /// 提前构建主窗口 屏幕外完成首帧布局 首次打开只做显示
@@ -110,10 +130,11 @@ final class WindowManager: NSObject, NSWindowDelegate {
         }
     }
 
-    /// 窗口重新成为键窗口时更新可见状态
+    /// 窗口重新成为键窗口时更新可见状态 并兑现全局热键带来的搜索框聚焦
     nonisolated func windowDidBecomeKey(_ notification: Notification) {
         Task { @MainActor in
             self.model?.setMainVisible(true)
+            self.focusPendingSearch()
         }
     }
 }

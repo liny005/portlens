@@ -191,3 +191,13 @@ struct NoticeData: Identifiable, Equatable {
     /// 行动建议 单独一行显示 无则不显示
     var advice: String?
 }
+
+/// 全局热键组合 虚拟键码加修饰键 修饰键存 AppKit 的原始值 领域层不依赖 AppKit 故用整数
+struct HotKeyCombo: Equatable, Codable {
+
+    /// 虚拟键码 AppKit 与 Carbon 通用
+    var keyCode: UInt16 = 0
+
+    /// 修饰键原始值 只保留 command option control shift 四位
+    var modifiers: Int = 0
+}

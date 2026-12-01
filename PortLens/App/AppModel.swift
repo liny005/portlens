@@ -94,6 +94,24 @@ final class AppModel {
     /// 登录项注册由应用层注入 设置开关变化时调用
     var applyLaunchAtLogin: (Bool) -> Void = { _ in }
 
+    /// 全局热键组合 空表示停用 持久化 无存储时默认停用
+    var hotKey: HotKeyCombo? = UserDefaults.standard.data(forKey: "globalHotKey")
+        .flatMap { try? JSONDecoder().decode(HotKeyCombo.self, from: $0) } {
+        didSet {
+            if let hotKey, let data = try? JSONEncoder().encode(hotKey) {
+                UserDefaults.standard.set(data, forKey: "globalHotKey")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "globalHotKey")
+            }
+        }
+    }
+
+    /// 全局热键注册由应用层注入 返回空表示成功 否则返回失败原因
+    var applyHotKey: (HotKeyCombo?) -> String? = { _ in nil }
+
+    /// 全局热键最近一次注册失败的原因 空表示正常 只在设置窗口显示
+    var hotKeyError: String?
+
     /// 排序键
     var sortKey: SortKey = .port
 
@@ -729,6 +747,29 @@ final class AppModel {
     func launchAtLoginFailed(_ enabled: Bool) {
         launchAtLogin = !enabled
         showNotice(.error, text: "登录项设置失败 请到系统设置的登录项与扩展里手动调整")
+    }
+
+    /// 设置全局热键 持久化并立即注册 注册失败时回滚到原组合 并把原组合注册回去
+    func setHotKey(_ combo: HotKeyCombo?) {
+        let previous = hotKey
+        hotKey = combo
+        if let error = applyHotKey(combo) {
+            hotKey = previous
+            hotKeyError = error
+            // 原组合也注册失败时 改显示它的原因
+            if let again = applyHotKey(previous) {
+                hotKeyError = again
+            }
+
+            return
+        }
+
+        hotKeyError = nil
+    }
+
+    /// 让主窗口搜索框获得焦点
+    func focusMainSearch() {
+        mainFocusToken += 1
     }
 
     /// 清除主窗口搜索与筛选 回到全部

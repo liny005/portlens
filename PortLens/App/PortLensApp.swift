@@ -35,6 +35,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observeKeyWindow()
         // 小窗口搜索框打开即聚焦 会吞掉方向键 装路由把上下键转为移动选中
         PanelKeyMonitor.install(model: model)
+        let hotKeys = GlobalHotKeyController {
+            WindowManager.shared.showFromHotKey()
+        }
+        model.applyHotKey = { combo in
+            hotKeys.apply(combo)
+        }
+        // 启动时按已保存的组合注册全局热键 未设置即停用 被别的应用抢占时把原因留给设置窗口显示
+        if let error = model.applyHotKey(model.hotKey) {
+            model.hotKeyError = error
+        }
         // 延后一拍预创建主窗口 避开启动帧
         DispatchQueue.main.async {
             WindowManager.shared.prepare()

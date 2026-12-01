@@ -7,7 +7,10 @@ struct SettingsView: View {
     /// 共享视图模型
     @Environment(AppModel.self) private var model
 
-    /// 设置内容 刷新与显示两张卡片
+    /// 是否正在录制全局热键
+    @State private var recording = false
+
+    /// 设置内容 刷新 显示 登录项 全局热键四张卡片
     var body: some View {
         VStack(spacing: 14) {
             card {
@@ -70,6 +73,66 @@ struct SettingsView: View {
                         .controlSize(.small)
                 }
             }
+            card {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        rowTitle("globe", tint: Color(hex: 0x8944AB), "全局热键")
+                        Spacer()
+                        if recording {
+                            Text("请按下新的组合")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                            Button("取消") { recording = false }
+                                .controlSize(.small)
+                        } else if let combo = model.hotKey {
+                            Text(HotKeyText.label(combo))
+                                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(Color(NSColor.quaternaryLabelColor).opacity(0.25), in: RoundedRectangle(cornerRadius: 5))
+                            Button("录入") { recording = true }
+                                .controlSize(.small)
+                            Button("停用") { model.setHotKey(nil) }
+                                .controlSize(.small)
+                        } else {
+                            Text("未启用")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                            Button("录入") { recording = true }
+                                .controlSize(.small)
+                        }
+                    }
+                    // 录制时接管键盘焦点的隐形视图
+                    HotKeyRecorder(recording: $recording) { combo in
+                        recording = false
+                        if let combo {
+                            model.setHotKey(combo)
+                        }
+                    }
+                    .frame(width: 0, height: 0)
+                    if let error = model.hotKeyError {
+                        Text(error)
+                            .font(.system(size: 11))
+                            .foregroundStyle(Color(hex: 0xD70015))
+                    } else {
+                        hint("在任何应用里按下即呼出主窗口并聚焦搜索 需包含 ⌘ ⌥ ⌃ 之一 与其他软件重复时无法检测 按下无效就换一组")
+                    }
+                }
+            }
+            card {
+                VStack(alignment: .leading, spacing: 8) {
+                    rowTitle("keyboard", tint: Color(hex: 0x248A3D), "应用内快捷键")
+                    ForEach(Array(stride(from: 0, to: Self.shortcutRows.count, by: 2)), id: \.self) { start in
+                        HStack(alignment: .top, spacing: 12) {
+                            shortcutRow(Self.shortcutRows[start])
+                            if start + 1 < Self.shortcutRows.count {
+                                shortcutRow(Self.shortcutRows[start + 1])
+                            }
+                        }
+                    }
+                    hint("Esc 与方向键在小窗口内生效 Esc 依次取消确认 清空搜索 关闭面板")
+                }
+            }
         }
         .padding(14)
         .frame(width: 380, alignment: .top)
@@ -104,5 +167,30 @@ struct SettingsView: View {
         Text(text)
             .font(.system(size: 11))
             .foregroundStyle(.secondary)
+    }
+
+    /// 应用内快捷键说明 按键与作用 两两一行
+    private static let shortcutRows: [(keys: String, action: String)] = [
+        ("⌘ O", "打开主窗口"), ("⌘ R", "立即刷新"),
+        ("⌘ F", "聚焦搜索"), ("⌘ ⌫", "终止选中进程"),
+        ("⌘ ,", "打开设置"), ("⌘ Q", "退出"),
+        ("↑ ↓", "小窗口移动选中"), ("Esc", "取消 清空 关闭"),
+    ]
+
+    /// 快捷键说明的一行 按键胶囊加作用文字
+    private func shortcutRow(_ row: (keys: String, action: String)) -> some View {
+        HStack(spacing: 6) {
+            Text(row.keys)
+                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .padding(.horizontal, 5)
+                .padding(.vertical, 2)
+                .background(Color(NSColor.quaternaryLabelColor).opacity(0.25), in: RoundedRectangle(cornerRadius: 4))
+                .frame(width: 48)
+            Text(row.action)
+                .font(.system(size: 12))
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
