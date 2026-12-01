@@ -27,8 +27,8 @@ targets:
         CFBundleName: PortLens
         CFBundleIdentifier: com.portlens.PortLens
         CFBundleDevelopmentRegion: zh-Hans
-        CFBundleShortVersionString: "1.1.1"
-        CFBundleVersion: "1.1.1"
+        CFBundleShortVersionString: "1.1.2"
+        CFBundleVersion: "1.1.2"
         CFBundlePackageType: APPL
         CFBundleExecutable: "$(EXECUTABLE_NAME)"
         LSUIElement: true
