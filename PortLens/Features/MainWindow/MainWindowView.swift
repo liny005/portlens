@@ -45,18 +45,14 @@ struct MainWindowView: View {
         .frame(height: 52)
     }
 
-    /// 标题块 名称加统计副标题
+    /// 统计行 只放端口与属主概况 不放应用标题
     private var titleBlock: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("PortLens")
-                .font(.system(size: 14, weight: .semibold))
-            Text(model.summaryText)
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-        }
-        .help(model.summaryText)
+        Text(model.summaryText)
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .help(model.summaryText)
     }
 
     /// 内容区 左侧表格或状态页 右侧详情面板
