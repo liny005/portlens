@@ -415,7 +415,9 @@ struct ScreenshotTool {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
         let model = AppModel.shared
-        // 调度器切到手动 整个过程不自动采集 否则窗口可见且应用在前台时真实采集会覆盖演示数据
+        // 演示模式 采集入口直接拒绝 可见性回调与时序变化都混不进真实进程
+        // 调度器同时切手动 双保险
+        model.demoMode = true
         model.setInterval(nil)
         // 界面仍按默认间隔显示 直接赋值不经过 setInterval 调度器保持停用
         model.interval = 2
@@ -425,7 +427,8 @@ struct ScreenshotTool {
         model.closePanelWindow = {}
         model.panelPresented = true
         // 语言卡的分段高亮与本次渲染语言保持一致 否则英文图里高亮停在跟随系统
-        model.language = UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first == "en" ? "en" : "zh-Hans"
+        // language 经单例接管 工具内直接写单例 避免触发应用内的重启流程
+        L10n.shared.apply(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first == "en" ? "en" : "zh-Hans")
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             let rows = DemoData.rows()

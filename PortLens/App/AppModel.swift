@@ -364,8 +364,13 @@ final class AppModel {
         return .none
     }
 
+    /// 演示模式 截图工具置为真 采集入口直接拒绝 任何时序都混不进真实进程
+    /// 此前只靠调度器停用与事后校验 窗口可见回调仍会触发采集 真实数据覆盖演示数据后进入 README
+    var demoMode = false
+
     /// 触发一次采集 单飞防重入 忙态至少展示最短时长 避免刷新图标一闪而过
     func collect() {
+        guard !demoMode else { return }
         guard collectTask == nil else {
             pendingCollect = true
             return
