@@ -118,7 +118,7 @@ struct SettingsView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.segmented)
-                    hint("点窗口底部的确认后生效 切换语言时应用自动重启")
+                    hint("点窗口底部的确认后生效")
                 }
             }
             card {
@@ -195,7 +195,7 @@ struct SettingsView: View {
                     hint("Esc 与方向键在小窗口内生效 Esc 依次取消确认 清空搜索 关闭面板")
                 }
             }
-            // 页面级确认 提交全部草稿 语言切换会触发重启 放在最后 版本号同行居左
+            // 页面级确认 提交全部草稿 版本号同行居左
             HStack {
                 Text(Self.versionText)
                     .font(.system(size: 11))
@@ -218,10 +218,12 @@ struct SettingsView: View {
         .padding(14)
         .frame(width: 380, alignment: .top)
         .fixedSize(horizontal: false, vertical: true)
+        // 根视图注入语言单例的区域 让 Text 字面量按当前语言重解析 读单例同时建立刷新依赖
+        .environment(\.locale, L10n.shared.locale)
         .background(Color(NSColor.windowBackgroundColor))
     }
 
-    /// 提交全部草稿 先应用普通设置 语言切换放最后 因为它会重启应用
+    /// 提交全部草稿 逐项应用到视图模型
     private func applyDrafts() {
         model.setInterval(draftInterval)
         model.setDefaultProtoFilter(draftProto)
@@ -267,13 +269,15 @@ struct SettingsView: View {
     /// 页脚版本文本 应用名加版本号 取自应用包信息 读取失败版本为空
     private static let versionText: String = "PortLens \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")"
 
-    /// 应用内快捷键说明 按键与作用 两两一行 作用文字预先本地化 行内按原样显示
-    private static let shortcutRows: [(keys: String, action: String)] = [
-        ("⌘ O", String(localized: "打开主窗口")), ("⌘ R", String(localized: "立即刷新")),
-        ("⌘ F", String(localized: "聚焦搜索")), ("⌘ ⌫", String(localized: "终止选中进程")),
-        ("⌘ ,", String(localized: "打开设置")), ("⌘ Q", String(localized: "退出")),
-        ("↑ ↓", String(localized: "小窗口移动选中")), ("Esc", String(localized: "取消 清空 关闭")),
-    ]
+    /// 应用内快捷键说明 按键与作用 两两一行 作用文字按当前语言即时解析 行内按原样显示
+    private static var shortcutRows: [(keys: String, action: String)] {
+        [
+            ("⌘ O", L10n.shared.tr("打开主窗口")), ("⌘ R", L10n.shared.tr("立即刷新")),
+            ("⌘ F", L10n.shared.tr("聚焦搜索")), ("⌘ ⌫", L10n.shared.tr("终止选中进程")),
+            ("⌘ ,", L10n.shared.tr("打开设置")), ("⌘ Q", L10n.shared.tr("退出")),
+            ("↑ ↓", L10n.shared.tr("小窗口移动选中")), ("Esc", L10n.shared.tr("取消 清空 关闭")),
+        ]
+    }
 
     /// 快捷键说明的一行 按键胶囊加作用文字
     private func shortcutRow(_ row: (keys: String, action: String)) -> some View {

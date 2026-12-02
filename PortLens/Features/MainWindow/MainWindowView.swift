@@ -21,6 +21,8 @@ struct MainWindowView: View {
         }
         .frame(minWidth: 1000, minHeight: 560)
         .ignoresSafeArea(.container, edges: .top)
+        // 根视图注入语言单例的区域 让 Text 字面量按当前语言重解析 读单例同时建立刷新依赖
+        .environment(\.locale, L10n.shared.locale)
         .background(Color(NSColor.controlBackgroundColor))
         .overlay(alignment: .bottomTrailing) { ToastRegion() }
         .onExitCommand { model.exitCommandFromMain() }

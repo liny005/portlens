@@ -56,7 +56,7 @@ struct DetailPanelView: View {
             }
             .frame(width: 26, height: 26)
             VStack(alignment: .leading, spacing: 3) {
-                Text(row.process?.name ?? String(localized: "进程已退出"))
+                Text(row.process?.name ?? L10n.shared.tr("进程已退出"))
                     .font(.system(size: 15, weight: .semibold))
                     .lineLimit(1)
                     .help(row.process?.name ?? "")
@@ -128,7 +128,7 @@ struct DetailPanelView: View {
                         .font(.system(size: 15, weight: .semibold, design: .monospaced))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                        .help(row.v46 ? String(localized: "同时监听 IPv4 与 IPv6") : row.addr)
+                        .help(row.v46 ? L10n.shared.tr("同时监听 IPv4 与 IPv6") : row.addr)
                 }
                 Text(row.families)
                     .font(.system(size: 11))
@@ -176,7 +176,7 @@ struct DetailPanelView: View {
     /// 可执行文件卡 完整路径换行显示可选中
     private func pathCard(_ row: PortRow) -> some View {
         sectionCard("可执行文件") {
-            Text(row.process?.exe ?? String(localized: "不可读"))
+            Text(row.process?.exe ?? L10n.shared.tr("不可读"))
                 .font(.system(size: 12, design: .monospaced))
                 .textSelection(.enabled)
                 .lineLimit(4)

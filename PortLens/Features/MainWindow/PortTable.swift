@@ -80,7 +80,7 @@ struct PortTable: View {
         Text(row.addr)
             .font(.system(size: 12, design: .monospaced))
             .foregroundStyle(textColor(row))
-            .help(row.v46 ? String(localized: "同时监听 IPv4 与 IPv6") : "")
+            .help(row.v46 ? L10n.shared.tr("同时监听 IPv4 与 IPv6") : "")
     }
 
     /// 进程单元格 图标 名称 属主标记 已退出写明来源不可信

@@ -117,7 +117,7 @@ final class ProcessStore {
             }
             if !base.isEmpty { return base }
         }
-        return comm.isEmpty ? String(localized: "未知进程") : comm
+        return comm.isEmpty ? L10n.shared.tr("未知进程") : comm
     }
 
     /// 批量读取其他用户进程的常驻内存 ps 带系统私有授权 普通应用无法自行取得 每轮覆盖旧值

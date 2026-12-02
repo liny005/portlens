@@ -81,7 +81,7 @@ final class SnapshotBuilder {
 
     /// 地址族展示文本
     private func familiesText(hasV4: Bool, hasV6: Bool) -> String {
-        if hasV4 && hasV6 { return String(localized: "IPv4 与 IPv6") }
+        if hasV4 && hasV6 { return L10n.shared.tr("IPv4 与 IPv6") }
         if hasV6 { return "IPv6" }
         return "IPv4"
     }

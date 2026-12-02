@@ -25,31 +25,31 @@ enum Format {
     /// 数字走 String(localized) 的整数占位 不经 SwiftUI 插值 避免区域设置加千分位
     static func duration(_ seconds: Int?) -> String {
         guard let seconds, seconds >= 0 else { return "" }
-        if seconds < 60 { return String(localized: "\(String(seconds)) 秒") }
-        if seconds < 3600 { return String(localized: "\(String(seconds / 60)) 分") }
+        if seconds < 60 { return L10n.shared.tr("\(String(seconds)) 秒") }
+        if seconds < 3600 { return L10n.shared.tr("\(String(seconds / 60)) 分") }
         if seconds < 86400 {
-            let text = String(localized: "\(String(seconds / 3600)) 小时")
+            let text = L10n.shared.tr("\(String(seconds / 3600)) 小时")
             let minutes = seconds % 3600 / 60
-            return minutes > 0 ? text + " " + String(localized: "\(String(minutes)) 分") : text
+            return minutes > 0 ? text + " " + L10n.shared.tr("\(String(minutes)) 分") : text
         }
-        let text = String(localized: "\(String(seconds / 86400)) 天")
+        let text = L10n.shared.tr("\(String(seconds / 86400)) 天")
         let hours = seconds % 86400 / 3600
-        return hours > 0 ? text + " " + String(localized: "\(String(hours)) 小时") : text
+        return hours > 0 ? text + " " + L10n.shared.tr("\(String(hours)) 小时") : text
     }
 
     /// 格式化相对时间 用于状态栏与过时横幅
     static func ago(_ date: Date, now: Date) -> String {
         let seconds = Int(now.timeIntervalSince(date))
-        if seconds < 5 { return String(localized: "刚刚") }
-        if seconds < 60 { return String(localized: "\(String(seconds)) 秒前") }
-        if seconds < 3600 { return String(localized: "\(String(seconds / 60)) 分前") }
-        if seconds < 86400 { return String(localized: "\(String(seconds / 3600)) 小时前") }
-        return String(localized: "\(String(seconds / 86400)) 天前")
+        if seconds < 5 { return L10n.shared.tr("刚刚") }
+        if seconds < 60 { return L10n.shared.tr("\(String(seconds)) 秒前") }
+        if seconds < 3600 { return L10n.shared.tr("\(String(seconds / 60)) 分前") }
+        if seconds < 86400 { return L10n.shared.tr("\(String(seconds / 3600)) 小时前") }
+        return L10n.shared.tr("\(String(seconds / 86400)) 天前")
     }
 
     /// 端口列表转展示文本 分隔符随语言
     static func ports(_ list: [Int]) -> String {
-        list.map(String.init).joined(separator: String(localized: "、"))
+        list.map(String.init).joined(separator: L10n.shared.tr("、"))
     }
 
     /// 路径展示层省略 不超过 42 个字符完整显示 更长保留首段与末尾若干段 末段本身超长时截断末段

@@ -27,25 +27,25 @@ struct RowContextMenu: View {
     /// 拷贝端口号
     private var copyPortButton: some View {
         Button {
-            model.copyToClipboard("\(row.port)", notice: String(localized: "已拷贝端口。"))
+            model.copyToClipboard("\(row.port)", notice: L10n.shared.tr("已拷贝端口。"))
         } label: {
-            Text(String(localized: "拷贝端口 \(String(row.port))"))
+            Text(L10n.shared.tr("拷贝端口 \(String(row.port))"))
         }
     }
 
     /// 拷贝进程编号
     private var copyPIDButton: some View {
         Button {
-            model.copyToClipboard("\(row.pid)", notice: String(localized: "已拷贝 PID。"))
+            model.copyToClipboard("\(row.pid)", notice: L10n.shared.tr("已拷贝 PID。"))
         } label: {
-            Text(String(localized: "拷贝 PID \(String(row.pid))"))
+            Text(L10n.shared.tr("拷贝 PID \(String(row.pid))"))
         }
     }
 
     /// 拷贝按端口查占用者的 lsof 命令
     private var copyLsofButton: some View {
         Button {
-            model.copyToClipboard(model.lsofCommand(row), notice: String(localized: "已拷贝 lsof 命令。"))
+            model.copyToClipboard(model.lsofCommand(row), notice: L10n.shared.tr("已拷贝 lsof 命令。"))
         } label: {
             Text("拷贝 lsof 命令")
         }

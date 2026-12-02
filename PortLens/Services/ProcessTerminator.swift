@@ -56,22 +56,22 @@ final class ProcessTerminator {
     /// 执行终止流程 复核 发信号 等待退出 检测重拉起
     func terminate(row: PortRow, force: Bool) async -> KillOutcome {
         // 已退出的行编号不可信 入口直接拒绝
-        guard !row.exited else { return .aborted(String(localized: "进程已退出 编号不可信")) }
+        guard !row.exited else { return .aborted(L10n.shared.tr("进程已退出 编号不可信")) }
         let pid = row.pid
         if ProcessTerminator.isProtected(pid: pid, name: row.process?.name, exe: row.process?.exe) {
-            return .aborted(String(localized: "系统关键进程 不允许终止"))
+            return .aborted(L10n.shared.tr("系统关键进程 不允许终止"))
         }
         // 终止前复核 PID 唯一标识 编号加启动时刻 覆盖 PID 复用
         guard let current = DarwinProcess.info(pid: pid) else {
-            return .aborted(String(localized: "进程已不存在 终止已中止"))
+            return .aborted(L10n.shared.tr("进程已不存在 终止已中止"))
         }
         if let expected = row.process?.uniqKey, expected != "\(pid)-\(current.startSeconds)" {
-            return .aborted(String(localized: "进程编号已被复用 终止已中止"))
+            return .aborted(L10n.shared.tr("进程编号已被复用 终止已中止"))
         }
         // 本用户进程复核端口归属 其他用户进程无法复核
         if row.process?.uid == Int(getuid()) {
             if let owned = DarwinProcess.ownsPort(pid: pid, port: row.port, proto: row.proto), owned == false {
-                return .aborted(String(localized: "端口归属复核未通过 该进程已不持有端口 \(String(row.port))"))
+                return .aborted(L10n.shared.tr("端口归属复核未通过 该进程已不持有端口 \(String(row.port))"))
             }
         }
         let signal: Int32 = force ? SIGKILL : SIGTERM
@@ -79,7 +79,7 @@ final class ProcessTerminator {
         if row.process?.uid == Int(getuid()) {
             // 本用户进程直接发信号
             if kill(pid_t(pid), signal) != 0 {
-                return .failed(String(localized: "发送信号失败 errno \(String(Int(errno)))"))
+                return .failed(L10n.shared.tr("发送信号失败 errno \(String(Int(errno)))"))
             }
         } else {
             // 其他用户进程单次提权 密码框由系统绘制
@@ -111,7 +111,7 @@ final class ProcessTerminator {
             return .cancelledAuth
         }
         LogFactory.kill.error("elevate failed \(message, privacy: .public)")
-        return .failed(String(localized: "管理员授权执行失败 \(message)"))
+        return .failed(L10n.shared.tr("管理员授权执行失败 \(message)"))
     }
 
     /// 重拉起检测的宽限期 进程死后守护方拉起新进程需要几百毫秒 立刻查端口会落在空窗期误判成功
@@ -130,7 +130,7 @@ final class ProcessTerminator {
         }
         guard let newOwner = owner else { return .ok }
         let name = await Task.detached(priority: .utility) { [self] in
-            store.record(pid: newOwner.pid)?.name ?? String(localized: "未知进程")
+            store.record(pid: newOwner.pid)?.name ?? L10n.shared.tr("未知进程")
         }.value
         return .respawned(name: name, pid: newOwner.pid)
     }

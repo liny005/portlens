@@ -143,32 +143,33 @@ struct PortLensApp: App {
         .menuBarExtraStyle(.window)
         .commands {
             CommandGroup(replacing: CommandGroupPlacement.newItem) {}
+            // 命令菜单不经过窗口环境 显式走语言单例解析 读单例同时建立刷新依赖
             CommandGroup(after: CommandGroupPlacement.appInfo) {
-                Button("打开主窗口") {
+                Button(L10n.shared.tr("打开主窗口")) {
                     model.openMainFromMenu()
                 }
                 .keyboardShortcut("o", modifiers: .command)
                 Divider()
-                Button("刷新端口列表") {
+                Button(L10n.shared.tr("刷新端口列表")) {
                     model.refreshNow()
                 }
                 .keyboardShortcut("r", modifiers: .command)
-                Button("搜索端口、进程名或 PID") {
+                Button(L10n.shared.tr("搜索端口、进程名或 PID")) {
                     model.focusSearch()
                 }
                 .keyboardShortcut("f", modifiers: .command)
-                Button("终止选中进程") {
+                Button(L10n.shared.tr("终止选中进程")) {
                     model.requestKillSelected()
                 }
                 .keyboardShortcut(.delete, modifiers: .command)
                 Divider()
-                Button("设置") {
+                Button(L10n.shared.tr("设置")) {
                     model.openSettings()
                 }
                 .keyboardShortcut(",", modifiers: .command)
             }
             CommandGroup(replacing: CommandGroupPlacement.appTermination) {
-                Button("退出 PortLens") {
+                Button(L10n.shared.tr("退出 PortLens")) {
                     NSApp.terminate(nil)
                 }
                 .keyboardShortcut("q", modifiers: .command)

@@ -41,6 +41,8 @@ struct MenuBarPanelView: View {
                     })
             }
         }
+        // 根视图注入语言单例的区域 让 Text 字面量按当前语言重解析 读单例同时建立刷新依赖
+        .environment(\.locale, L10n.shared.locale)
         .background(Color(NSColor.controlBackgroundColor))
         .onExitCommand {
             model.exitCommandFromPanel()
@@ -242,8 +244,8 @@ struct MenuBarPanelView: View {
             } else {
                 HStack {
                     Text(model.panelIsFiltered
-                         ? String(localized: "匹配 \(String(model.panelRows.count)) 行")
-                         : String(localized: "双击某一行可在主窗口中查看"))
+                         ? L10n.shared.tr("匹配 \(String(model.panelRows.count)) 行")
+                         : L10n.shared.tr("双击某一行可在主窗口中查看"))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -425,7 +427,7 @@ struct PanelRowView: View {
                 Text("终止")
             }
             .buttonStyle(KillButtonStyle(onAccent: model.selectedKey == row.id))
-            .help(row.process?.uid == 0 ? String(localized: "终止进程 需要管理员密码") : String(localized: "终止进程"))
+            .help(row.process?.uid == 0 ? L10n.shared.tr("终止进程 需要管理员密码") : L10n.shared.tr("终止进程"))
         }
     }
 
@@ -546,21 +548,21 @@ struct PanelConfirmOverlay: View {
 
     /// 确认按钮文案 root 提示需要密码 强制写明不可撤销
     private var confirmTitle: String {
-        if force { return String(localized: "强制终止") }
-        return row.process?.uid == 0 ? String(localized: "终止…") : String(localized: "终止")
+        if force { return L10n.shared.tr("强制终止") }
+        return row.process?.uid == 0 ? L10n.shared.tr("终止…") : L10n.shared.tr("终止")
     }
 
     /// 确认文案 与主窗口弹窗一致
     private var message: String {
-        let name = row.process?.name ?? String(localized: "进程")
+        let name = row.process?.name ?? L10n.shared.tr("进程")
         let portText = Format.ports(ports)
         if force {
-            return String(localized: "强制终止 \(name)（PID \(String(row.pid))）？未保存的数据会丢失，此操作不可撤销。")
+            return L10n.shared.tr("强制终止 \(name)（PID \(String(row.pid))）？未保存的数据会丢失，此操作不可撤销。")
         }
         if row.process?.uid == 0 {
-            return String(localized: "终止 root 进程 \(name)？需要管理员密码，可能影响系统服务。端口 \(portText) 会被释放。端口归属无法复核，仅按 PID 唯一标识校验。")
+            return L10n.shared.tr("终止 root 进程 \(name)？需要管理员密码，可能影响系统服务。端口 \(portText) 会被释放。端口归属无法复核，仅按 PID 唯一标识校验。")
         }
-        return String(localized: "终止 \(name)（PID \(String(row.pid))）？端口 \(portText) 会被释放。")
+        return L10n.shared.tr("终止 \(name)（PID \(String(row.pid))）？端口 \(portText) 会被释放。")
     }
 }
 

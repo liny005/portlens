@@ -91,33 +91,14 @@ final class AppModel {
         }
     }
 
-    /// 界面语言 system 跟随系统 其余为语言标识 持久化 切换后需重启生效
-    var language: String = UserDefaults.standard.string(forKey: "language") ?? "system" {
-        didSet {
-            UserDefaults.standard.set(language, forKey: "language")
-        }
+    /// 界面语言 system 跟随系统 其余为语言标识 转发语言单例 切换立即生效
+    var language: String {
+        L10n.shared.language
     }
 
-    /// 确认切换界面语言 写 AppleLanguages 覆盖 跟随系统时移除覆盖 由独立 shell 进程在本进程退出后重新拉起
-    /// 语言解析依赖包内的 lproj 目录 必须重启进程 不能热切换
+    /// 确认切换界面语言 由语言单例接管 立即生效无需重启
     func setLanguage(_ raw: String) {
-        guard raw != language else { return }
-        language = raw
-        if raw == "system" {
-            UserDefaults.standard.removeObject(forKey: "AppleLanguages")
-        } else {
-            UserDefaults.standard.set([raw], forKey: "AppleLanguages")
-        }
-
-        // 偏好默认异步落盘 显式同步一次 保证新进程读到所选语言
-        UserDefaults.standard.synchronize()
-        // shell 是独立进程 本进程退出后由 launchd 接管 睡一秒等退出完成再拉起
-        // 不用 NSWorkspace 的 openApplication 它随本进程终止而被取消 应用退出后不会回来
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/bin/sh")
-        proc.arguments = ["-c", "sleep 1; open \"\(Bundle.main.bundlePath)\""]
-        try? proc.run()
-        NSApp.terminate(nil)
+        L10n.shared.apply(raw)
     }
 
     /// 登录项注册由应用层注入 设置开关变化时调用
@@ -328,10 +309,10 @@ final class AppModel {
         let ports = Set(rows.map(\.port)).count
         let root = Set(rows.filter { $0.process?.uid == 0 && !$0.exited }.map(\.pid)).count
         let exited = rows.filter(\.exited).count
-        var parts = [String(localized: "\(String(ports)) 个端口")]
-        if root > 0 { parts.append(String(localized: "\(String(root)) 个属于 root")) }
-        if exited > 0 { parts.append(String(localized: "\(String(exited)) 个进程已退出")) }
-        if isFiltered { parts.append(String(localized: "共 \(String(rows.count)) 行")) }
+        var parts = [L10n.shared.tr("\(String(ports)) 个端口")]
+        if root > 0 { parts.append(L10n.shared.tr("\(String(root)) 个属于 root")) }
+        if exited > 0 { parts.append(L10n.shared.tr("\(String(exited)) 个进程已退出")) }
+        if isFiltered { parts.append(L10n.shared.tr("共 \(String(rows.count)) 行")) }
         return parts.joined(separator: " · ")
     }
 
@@ -339,8 +320,8 @@ final class AppModel {
     var panelSummaryText: String {
         let ports = Set(rows.map(\.port)).count
         let root = Set(rows.filter { $0.process?.uid == 0 && !$0.exited }.map(\.pid)).count
-        if root > 0 { return String(localized: "\(String(ports)) 个端口 · \(String(root)) 个属于 root") }
-        return String(localized: "\(String(ports)) 个端口")
+        if root > 0 { return L10n.shared.tr("\(String(ports)) 个端口 · \(String(root)) 个属于 root") }
+        return L10n.shared.tr("\(String(ports)) 个端口")
     }
 
     /// 主窗口是否存在搜索或筛选
@@ -357,12 +338,12 @@ final class AppModel {
     var refreshText: String {
         var text = ""
         if let interval {
-            text = String(localized: "每 \(String(interval)) 秒自动刷新")
+            text = L10n.shared.tr("每 \(String(interval)) 秒自动刷新")
         } else {
-            text = String(localized: "自动刷新已关闭")
+            text = L10n.shared.tr("自动刷新已关闭")
         }
         if let lastRefresh {
-            text += String(localized: " · 上次更新 ") + Format.ago(lastRefresh, now: now)
+            text += L10n.shared.tr(" · 上次更新 ") + Format.ago(lastRefresh, now: now)
         }
         return text
     }
@@ -370,7 +351,7 @@ final class AppModel {
     /// 过时横幅文本 采集失败且仍有旧数据时展示
     var staleText: String? {
         guard loadError != nil, !rows.isEmpty, let lastRefresh else { return nil }
-        return String(localized: "数据可能已过时 · 上次成功更新 ") + Format.ago(lastRefresh, now: now)
+        return L10n.shared.tr("数据可能已过时 · 上次成功更新 ") + Format.ago(lastRefresh, now: now)
     }
 
     /// 键盘焦点所在面板 按主窗口为键窗口优先判断
@@ -452,7 +433,7 @@ final class AppModel {
             }
             scheduleIconWarmup()
         } else {
-            loadError = String(localized: "netstat 未在 2 秒内返回，已放弃本次刷新。")
+            loadError = L10n.shared.tr("netstat 未在 2 秒内返回，已放弃本次刷新。")
             LogFactory.refresh.error("collect failed keep old snapshot")
         }
     }
@@ -535,7 +516,7 @@ final class AppModel {
     func requestKill(_ row: PortRow) {
         guard !row.exited, killBusyKey == nil else { return }
         if ProcessTerminator.isProtected(pid: row.pid, name: row.process?.name, exe: row.process?.exe) {
-            showNotice(.error, text: String(localized: "系统关键进程 不允许终止"))
+            showNotice(.error, text: L10n.shared.tr("系统关键进程 不允许终止"))
             return
         }
         let confirmed = ConfirmDialogs.confirmKill(row, ports: portsOf(pid: row.pid))
@@ -557,27 +538,27 @@ final class AppModel {
 
     /// 处理主窗口终止结果 超时时征询是否强制
     private func handleOutcome(row: PortRow, outcome: KillOutcome) {
-        let name = row.process?.name ?? String(localized: "进程")
+        let name = row.process?.name ?? L10n.shared.tr("进程")
         switch outcome {
         case .ok:
             let ports = portsOf(pid: row.pid)
-            showNotice(.ok, text: String(localized: "已终止 \(name) 端口 \(Format.ports(ports)) 已释放"))
+            showNotice(.ok, text: L10n.shared.tr("已终止 \(name) 端口 \(Format.ports(ports)) 已释放"))
             refreshAfterKill()
         case .respawned(let name, let pid):
             showNotice(.warn,
-                       text: String(localized: "\(name) 被重新拉起 端口 \(String(row.port)) 仍占用"),
-                       advice: String(localized: "新 PID \(String(pid)) 由主程序托管 在此终止无效 需退出其主程序"))
+                       text: L10n.shared.tr("\(name) 被重新拉起 端口 \(String(row.port)) 仍占用"),
+                       advice: L10n.shared.tr("新 PID \(String(pid)) 由主程序托管 在此终止无效 需退出其主程序"))
             refreshAfterKill()
         case .cancelledAuth:
-            showNotice(.info, text: String(localized: "已取消授权，未终止任何进程。"))
+            showNotice(.info, text: L10n.shared.tr("已取消授权，未终止任何进程。"))
         case .timeout:
             if ConfirmDialogs.confirmTimeout(row) {
                 runKill(row, force: true)
             }
         case .aborted(let reason):
-            showNotice(.error, text: String(localized: "无法终止 \(name)：\(reason)。"))
+            showNotice(.error, text: L10n.shared.tr("无法终止 \(name)：\(reason)。"))
         case .failed(let reason):
-            showNotice(.error, text: String(localized: "无法终止 \(name)：\(reason)"))
+            showNotice(.error, text: L10n.shared.tr("无法终止 \(name)：\(reason)"))
         }
     }
 
@@ -585,7 +566,7 @@ final class AppModel {
     func panelRequestKill(_ row: PortRow) {
         guard !row.exited else { return }
         if ProcessTerminator.isProtected(pid: row.pid, name: row.process?.name, exe: row.process?.exe) {
-            showPanelNotice(.error, text: String(localized: "系统关键进程 不允许终止"))
+            showPanelNotice(.error, text: L10n.shared.tr("系统关键进程 不允许终止"))
             return
         }
         panelConfirmForce = false
@@ -620,30 +601,30 @@ final class AppModel {
 
     /// 处理小窗口终止结果 未响应时弹窗征询是否强制
     private func handlePanelOutcome(row: PortRow, outcome: KillOutcome, force: Bool) {
-        let name = row.process?.name ?? String(localized: "进程")
+        let name = row.process?.name ?? L10n.shared.tr("进程")
         switch outcome {
         case .ok:
             let ports = portsOf(pid: row.pid)
-            showPanelNotice(.ok, text: String(localized: "已终止 \(name) 端口 \(Format.ports(ports)) 已释放"))
+            showPanelNotice(.ok, text: L10n.shared.tr("已终止 \(name) 端口 \(Format.ports(ports)) 已释放"))
             refreshAfterKill()
         case .respawned(let name, let pid):
             showPanelNotice(.warn,
-                            text: String(localized: "\(name) 被重新拉起 端口 \(String(row.port)) 仍占用"),
-                            advice: String(localized: "新 PID \(String(pid)) 由主程序托管 在此终止无效 需退出其主程序"))
+                            text: L10n.shared.tr("\(name) 被重新拉起 端口 \(String(row.port)) 仍占用"),
+                            advice: L10n.shared.tr("新 PID \(String(pid)) 由主程序托管 在此终止无效 需退出其主程序"))
             refreshAfterKill()
         case .cancelledAuth:
-            showPanelNotice(.info, text: String(localized: "已取消授权，未终止任何进程。"))
+            showPanelNotice(.info, text: L10n.shared.tr("已取消授权，未终止任何进程。"))
         case .timeout:
             if force {
-                showPanelNotice(.error, text: String(localized: "进程不响应强制信号，无法终止。"))
+                showPanelNotice(.error, text: L10n.shared.tr("进程不响应强制信号，无法终止。"))
             } else {
                 panelConfirmForce = true
                 panelConfirmRow = row
             }
         case .aborted(let reason):
-            showPanelNotice(.error, text: String(localized: "无法终止：\(reason)。"))
+            showPanelNotice(.error, text: L10n.shared.tr("无法终止：\(reason)。"))
         case .failed(let reason):
-            showPanelNotice(.error, text: String(localized: "无法终止：\(reason)"))
+            showPanelNotice(.error, text: L10n.shared.tr("无法终止：\(reason)"))
         }
     }
 
@@ -737,7 +718,7 @@ final class AppModel {
             let isMine = row.process?.uid == Int(getuid())
             command = isMine ? "kill -TERM \(row.pid)" : "sudo kill -TERM \(row.pid)"
         }
-        copyToClipboard(command, notice: row.exited ? String(localized: "已拷贝排查命令。") : String(localized: "已拷贝 kill 命令。"))
+        copyToClipboard(command, notice: row.exited ? L10n.shared.tr("已拷贝排查命令。") : L10n.shared.tr("已拷贝 kill 命令。"))
     }
 
     /// 在 Finder 中显示可执行文件
@@ -821,7 +802,7 @@ final class AppModel {
     /// 登录项注册失败时回滚开关 并给出通知
     func launchAtLoginFailed(_ enabled: Bool) {
         launchAtLogin = !enabled
-        showNotice(.error, text: String(localized: "登录项设置失败 请到系统设置的登录项与扩展里手动调整"))
+        showNotice(.error, text: L10n.shared.tr("登录项设置失败 请到系统设置的登录项与扩展里手动调整"))
     }
 
     /// 设置全局热键 持久化并立即注册 注册失败时回滚到原组合 并把原组合注册回去

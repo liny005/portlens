@@ -184,7 +184,7 @@
 "语言" = "Language";
 "跟随系统" = "System";
 "确认" = "Apply";
-"点窗口底部的确认后生效 切换语言时应用自动重启" = "Takes effect from Confirm at the bottom; switching language restarts the app";
+"点窗口底部的确认后生效" = "Takes effect after you click Confirm at the bottom";
 "呼出主窗口并聚焦搜索" = "Opens the main window and focuses search";
 
 "应用内快捷键" = "App Shortcuts";

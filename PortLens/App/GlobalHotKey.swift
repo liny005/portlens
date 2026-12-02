@@ -92,11 +92,11 @@ final class GlobalHotKeyController {
     private func describe(_ status: OSStatus) -> String {
         switch status {
         case OSStatus(eventHotKeyExistsErr):
-            return String(localized: "这组按键已被占用 请换一组")
+            return L10n.shared.tr("这组按键已被占用 请换一组")
         case OSStatus(eventHotKeyInvalidErr):
-            return String(localized: "这组按键无效 请换一组")
+            return L10n.shared.tr("这组按键无效 请换一组")
         default:
-            return String(localized: "注册失败 错误码 \(String(Int(status)))")
+            return L10n.shared.tr("注册失败 错误码 \(String(Int(status)))")
         }
     }
 }
